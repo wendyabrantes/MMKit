@@ -89,8 +89,9 @@ namespace MightyMinds.Kit
 
         // ── Review prompt policy ──────────────────────────────────────────────
         public int MinCompletedActivities = 3;
-        public int MinDaysSinceInstall    = 2;
+        public int MinDaysSinceInstall    = 0;
         public int MinDaysBetweenPrompts  = 90;
+        public int MinDaysAfterDismiss    = 1;
         public int MaxPrompts             = 3;
 
         // ── Look ──────────────────────────────────────────────────────────────
@@ -165,8 +166,22 @@ namespace MightyMinds.Kit
         /// <summary>Send the player to the store's "write a review" page (gated).</summary>
         public static void RateApp() => Gated(() => { KitAnalytics.Track("rate_us_tapped"); ReviewPrompter.OpenStoreReviewPage(); });
 
+        /// <summary>Raised whenever the store code-redemption flow is opened so IAP managers can re-fetch purchases on return.</summary>
+        public static event Action CodeRedemptionOpened;
+
         /// <summary>Open the Apple offer-code sheet / Google Play promo redemption page (gated).</summary>
-        public static void RedeemCode() => Gated(() => { KitAnalytics.Track("redeem_code_tapped"); CodeRedemption.Open(); });
+        public static void RedeemCode() => Gated(RedeemCodeUngated);
+
+        /// <summary>Open the store code-redemption flow directly when the caller has already passed a parental gate.</summary>
+        public static void RedeemCodeUngated()
+        {
+            KitAnalytics.Track("redeem_code_tapped");
+            CodeRedemptionOpened?.Invoke();
+            CodeRedemption.Open();
+        }
+
+        /// <summary>Localize a kit string key using the configured Localize callback or built-in KitStrings.</summary>
+        public static string Translate(string key, string fallback) => T(key, fallback);
 
         /// <summary>Open an external link (gated).</summary>
         public static void OpenUrl(string url)
