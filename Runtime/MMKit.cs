@@ -139,6 +139,13 @@ namespace MightyMinds.Kit
         /// (instead of through uGUI) should ignore input while this is true.</summary>
         public static bool IsOverlayOpen => KitView.OpenCount > 0;
 
+        /// <summary>True when the text contains Hebrew or Arabic letters, so it should be drawn right to left.</summary>
+        public static bool IsRightToLeftText(string text) => KitUI.HasRightToLeftText(text);
+
+        /// <summary>A copy of the font's material without outline, underlay or dilation, for plain text in
+        /// game-built screens that match the kit's look. Null when the font's material is already plain.</summary>
+        public static Material PlainFontMaterial(TMP_FontAsset font) => KitUI.PlainMaterial(font);
+
         /// <summary>Dismisses any open kit overlays (e.g. when a redeemed pack celebration takes over).</summary>
         public static void CloseOverlays()
         {

@@ -306,6 +306,48 @@ namespace MightyMinds.Kit
             return img;
         }
 
+        /// <summary>True when the text contains Hebrew or Arabic letters (including presentation forms).</summary>
+        public static bool HasRightToLeftText(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return false;
+            foreach (char c in text)
+                if ((c >= '\u0590' && c <= '\u08FF') || (c >= '\uFB1D' && c <= '\uFDFF') || (c >= '\uFE70' && c <= '\uFEFF'))
+                    return true;
+            return false;
+        }
+
+        static readonly System.Collections.Generic.Dictionary<TMP_FontAsset, Material> plainMaterials =
+            new System.Collections.Generic.Dictionary<TMP_FontAsset, Material>();
+
+        /// <summary>
+        /// A copy of the font's material without outline, underlay, glow or dilation. A game's font asset may carry
+        /// its own look (e.g. Luckiest Guy with a light blue outline for its buttons); kit screens draw plain text.
+        /// Null when the font's own material is already plain.
+        /// </summary>
+        public static Material PlainMaterial(TMP_FontAsset font)
+        {
+            if (font == null || font.material == null) return null;
+            if (plainMaterials.TryGetValue(font, out var cached) && cached != null) return cached;
+
+            var source = font.material;
+            bool styled = (source.HasProperty("_OutlineWidth") && source.GetFloat("_OutlineWidth") > 0f)
+                          || (source.HasProperty("_FaceDilate") && source.GetFloat("_FaceDilate") != 0f)
+                          || source.IsKeywordEnabled("UNDERLAY_ON") || source.IsKeywordEnabled("UNDERLAY_INNER")
+                          || source.IsKeywordEnabled("OUTLINE_ON") || source.IsKeywordEnabled("GLOW_ON");
+            if (!styled) { plainMaterials[font] = null; return null; }
+
+            var m = new Material(source) { name = source.name + " (MMKit plain)", hideFlags = HideFlags.HideAndDontSave };
+            if (m.HasProperty("_OutlineWidth")) m.SetFloat("_OutlineWidth", 0f);
+            if (m.HasProperty("_FaceDilate")) m.SetFloat("_FaceDilate", 0f);
+            if (m.HasProperty("_UnderlayColor")) m.SetColor("_UnderlayColor", new Color(0f, 0f, 0f, 0f));
+            m.DisableKeyword("OUTLINE_ON");
+            m.DisableKeyword("UNDERLAY_ON");
+            m.DisableKeyword("UNDERLAY_INNER");
+            m.DisableKeyword("GLOW_ON");
+            plainMaterials[font] = m;
+            return m;
+        }
+
         public static TextMeshProUGUI Label(Transform parent, string text, float size, Color color,
             FontStyles style = FontStyles.Normal, TextAlignmentOptions align = TextAlignmentOptions.Center,
             float preferredHeight = -1f, TMP_FontAsset fontOverride = null, bool forceLtr = false)
@@ -319,9 +361,15 @@ namespace MightyMinds.Kit
             t.alignment = align;
             t.raycastTarget = false;
             t.textWrappingMode = TextWrappingModes.Normal;
-            t.isRightToLeftText = !forceLtr && MMKit.Config.IsRightToLeft;
+            // Only text written in a right-to-left script: an English fallback in an Arabic UI must not be reversed.
+            t.isRightToLeftText = !forceLtr && MMKit.Config.IsRightToLeft && HasRightToLeftText(text);
             var resolvedFont = fontOverride != null ? fontOverride : KitUI.Font;
-            if (resolvedFont != null) t.font = resolvedFont;
+            if (resolvedFont != null)
+            {
+                t.font = resolvedFont;
+                var plain = PlainMaterial(resolvedFont);
+                if (plain != null) t.fontSharedMaterial = plain;
+            }
             if (preferredHeight > 0f)
             {
                 var le = rt.gameObject.AddComponent<UnityEngine.UI.LayoutElement>();

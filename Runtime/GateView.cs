@@ -125,7 +125,7 @@ namespace MightyMinds.Kit
             subLe.minWidth = 320f;
 
             // 3. White rounded sum box (328 x 96, radius 24) with equation + 2 digit slots
-            var sumOuter = KitUI.Box("Sum", Card, new Color32(0xE0, 0xD6, 0xEB, 255), true, 24f);
+            var sumOuter = KitUI.Box("Sum", Card, Color.white, true, 24f);
             sumOuter.raycastTarget = false;
             sumBoxRt = sumOuter.rectTransform;
             var sumLe = sumOuter.gameObject.AddComponent<LayoutElement>();
@@ -136,8 +136,7 @@ namespace MightyMinds.Kit
 
             var sumInner = KitUI.Box("SumInner", sumOuter.transform, Color.white, true, 23f);
             sumInner.raycastTarget = false;
-            KitUI.Stretch(sumInner.rectTransform);
-            sumInner.rectTransform.offsetMax = new Vector2(0f, -5f); // subtle top inner shadow
+            KitUI.Stretch(sumInner.rectTransform);   // plain white box, no inner shadow
 
             var sumRow = sumInner.gameObject.AddComponent<HorizontalLayoutGroup>();
             sumRow.padding = new RectOffset(14, 14, 0, 0);
@@ -148,9 +147,9 @@ namespace MightyMinds.Kit
             sumRow.childForceExpandWidth = false;
             sumRow.childForceExpandHeight = false;
 
-            equationLabel = KitUI.Label(sumInner.transform, "", 42f, ProblemColor,
-                hasDisplay ? FontStyles.Normal : FontStyles.Bold,
-                TextAlignmentOptions.MidlineRight, -1f, KitUI.DisplayFont, forceLtr: true);
+            // Same font as the keypad digits (not the display font), so the sum reads like the keys.
+            equationLabel = KitUI.Label(sumInner.transform, "", 42f, ProblemColor, FontStyles.Bold,
+                TextAlignmentOptions.MidlineRight, -1f, KitUI.Font, forceLtr: true);
             equationLabel.textWrappingMode = TextWrappingModes.NoWrap;
 
             BuildDigitSlot(sumInner.transform, hasDisplay, out slot1Border, out slot1Label);
@@ -193,9 +192,8 @@ namespace MightyMinds.Kit
             inner.rectTransform.offsetMin = new Vector2(2f, 2f);
             inner.rectTransform.offsetMax = new Vector2(-2f, -2f);
 
-            digitLabel = KitUI.Label(inner.transform, "", 38f, ProblemColor,
-                hasDisplay ? FontStyles.Normal : FontStyles.Bold,
-                TextAlignmentOptions.Center, -1f, KitUI.DisplayFont, forceLtr: true);
+            digitLabel = KitUI.Label(inner.transform, "", 38f, ProblemColor, FontStyles.Bold,
+                TextAlignmentOptions.Center, -1f, KitUI.Font, forceLtr: true);
             KitUI.Stretch(digitLabel.rectTransform);
         }
 
