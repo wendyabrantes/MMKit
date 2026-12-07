@@ -10,19 +10,28 @@ namespace MightyMinds.Kit
     /// </summary>
     public static class ReviewPrompter
     {
-        const string FirstLaunchKey = "mmkit.rev.first";
-        const string CompletedKey   = "mmkit.rev.done";
-        const string LastPromptKey  = "mmkit.rev.last";
-        const string LastDismissKey = "mmkit.rev.dismiss";
-        const string PromptCountKey = "mmkit.rev.count";
+        internal const string FirstLaunchKey = "mmkit.rev.first";
+        internal const string CompletedKey   = "mmkit.rev.done";
+        internal const string LastPromptKey  = "mmkit.rev.last";
+        internal const string LastDismissKey = "mmkit.rev.dismiss";
+        internal const string PromptCountKey = "mmkit.rev.count";
 
         static bool shownThisSession;
+
+        /// <summary>The current UTC time. Tests replace it to move days forward.</summary>
+        internal static Func<DateTime> Clock = () => DateTime.UtcNow;
+
+        /// <summary>Forgets that a prompt was shown in this session (a new launch, or a test).</summary>
+        internal static void ResetSession() => shownThisSession = false;
+
+        /// <summary>One ask per session: set when the card is shown.</summary>
+        internal static void MarkShown() => shownThisSession = true;
 
         internal static void MarkFirstLaunch()
         {
             shownThisSession = false;
             if (!PlayerPrefs.HasKey(FirstLaunchKey))
-                PlayerPrefs.SetString(FirstLaunchKey, DateTime.UtcNow.Ticks.ToString());
+                PlayerPrefs.SetString(FirstLaunchKey, Clock().Ticks.ToString());
         }
 
         public static void RegisterCompletion()
@@ -52,17 +61,13 @@ namespace MightyMinds.Kit
         {
             if ((!MMKit.InGatedSession && MMKit.IsOverlayOpen) || !ShouldPrompt()) return false;
 
-            shownThisSession = true;
+            MarkShown();
             bool gateAlreadyPassed = MMKit.InGatedSession;
-            string trig = !string.IsNullOrEmpty(trigger) ? trigger : (gateAlreadyPassed ? "grown_ups_area" : "pause");
+            string trig = ResolveTrigger(trigger, gateAlreadyPassed);
 
             void CompleteReviewRequest()
             {
-                PlayerPrefs.SetString(LastPromptKey, DateTime.UtcNow.Ticks.ToString());
-                PlayerPrefs.SetInt(PromptCountKey, PlayerPrefs.GetInt(PromptCountKey, 0) + 1);
-                PlayerPrefs.DeleteKey(LastDismissKey);
-                PlayerPrefs.Save();
-
+                RecordRated();
                 KitAnalytics.Track("review_requested", ("trigger", trig));
                 RequestReview();
                 onDone?.Invoke();
@@ -70,8 +75,7 @@ namespace MightyMinds.Kit
 
             void RecordDismiss()
             {
-                PlayerPrefs.SetString(LastDismissKey, DateTime.UtcNow.Ticks.ToString());
-                PlayerPrefs.Save();
+                RecordDismissed();
                 KitAnalytics.Track("review_prompt_dismissed", ("trigger", trig));
                 onDone?.Invoke();
             }
@@ -95,6 +99,26 @@ namespace MightyMinds.Kit
                 onDismiss: RecordDismiss);
 
             return true;
+        }
+
+        /// <summary>The analytics trigger: the caller's, else "grown_ups_area" past the gate, else "pause".</summary>
+        internal static string ResolveTrigger(string trigger, bool gateAlreadyPassed)
+            => !string.IsNullOrEmpty(trigger) ? trigger : (gateAlreadyPassed ? "grown_ups_area" : "pause");
+
+        /// <summary>A grown-up chose to rate: counts as one of <see cref="MMKitConfig.MaxPrompts"/> and starts the spacing.</summary>
+        internal static void RecordRated()
+        {
+            PlayerPrefs.SetString(LastPromptKey, Clock().Ticks.ToString());
+            PlayerPrefs.SetInt(PromptCountKey, PlayerPrefs.GetInt(PromptCountKey, 0) + 1);
+            PlayerPrefs.DeleteKey(LastDismissKey);
+            PlayerPrefs.Save();
+        }
+
+        /// <summary>"Not now" or a cancelled gate (often a child): waits <see cref="MMKitConfig.MinDaysAfterDismiss"/>, uses no ask.</summary>
+        internal static void RecordDismissed()
+        {
+            PlayerPrefs.SetString(LastDismissKey, Clock().Ticks.ToString());
+            PlayerPrefs.Save();
         }
 
         /// <summary>Native in-app rating dialog on iOS and Android; store review page in Editor / other platforms.</summary>
@@ -125,7 +149,7 @@ namespace MightyMinds.Kit
         static double DaysSince(string key)
         {
             if (!long.TryParse(PlayerPrefs.GetString(key, "0"), out long ticks) || ticks <= 0) return 0;
-            return (DateTime.UtcNow - new DateTime(ticks, DateTimeKind.Utc)).TotalDays;
+            return (Clock() - new DateTime(ticks, DateTimeKind.Utc)).TotalDays;
         }
     }
 }

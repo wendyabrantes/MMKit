@@ -121,7 +121,7 @@ namespace MightyMinds.Kit
     /// <summary>Entry point for the kit. All members are safe to call from any scene.</summary>
     public static class MMKit
     {
-        public static MMKitConfig Config { get; private set; } = new MMKitConfig();
+        public static MMKitConfig Config { get; internal set; } = new MMKitConfig();
 
         /// <summary>True while a gated area (settings / about) is open, so nested actions skip a second gate.</summary>
         internal static bool InGatedSession;
