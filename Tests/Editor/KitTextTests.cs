@@ -94,5 +94,18 @@ namespace MightyMinds.Kit.Tests
         [TestCase("", ExpectedResult = false)]
         [TestCase(null, ExpectedResult = false)]
         public bool RightToLeft_OnlyForArabicOrHebrewText(string text) => MMKit.IsRightToLeftText(text);
+
+        // TextMeshPro does no Arabic shaping: RightToLeftText swaps letters for their joined forms, keeps Latin runs
+        // readable under the right-to-left layout, and mirrors brackets.
+        [TestCase("Back", ExpectedResult = "Back")]                                                   // not right to left: untouched
+        [TestCase("\u0631\u062C\u0648\u0639", ExpectedResult = "\uFEAD\uFE9F\uFEEE\uFEC9")]           // رجوع: ر isolated, ج initial, و final, ع isolated
+        [TestCase("\u0644\u0627", ExpectedResult = "\uFEFB")]                                         // لا ligature
+        [TestCase("\u0633\u0644\u0627\u0645", ExpectedResult = "\uFEB3\uFEFC\uFEE1")]                 // سلام: final lam-alef
+        [TestCase("\u0642\u064A\u0651\u0645\u0646\u0627", ExpectedResult = "\uFED7\uFEF4\u0651\uFEE4\uFEE8\uFE8E")] // قيّمنا: the shadda does not break joining
+        [TestCase("\u0627\u0641\u062A\u062D App Store", ExpectedResult = "\uFE8D\uFED3\uFE98\uFEA2 erotS ppA")]      // Latin run reversed back
+        [TestCase("<b>\u0644\u0627</b>", ExpectedResult = "<b>\uFEFB</b>")]                         // tags kept
+        [TestCase("(\u0646\u0639\u0645)", ExpectedResult = ")\uFEE7\uFECC\uFEE2(")]                   // brackets mirrored
+        [TestCase("\u05D2\u05D9\u05DC 2-4", ExpectedResult = "\u05D2\u05D9\u05DC 4-2")]               // Hebrew: no shaping, numbers kept readable
+        public string RightToLeftText_ShapesForTextMeshPro(string text) => RightToLeftText.Prepare(text);
     }
 }

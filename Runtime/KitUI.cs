@@ -306,6 +306,93 @@ namespace MightyMinds.Kit
             return img;
         }
 
+        // ── Right-to-left layout ──────────────────────────────────────────────
+
+        /// <summary>True when kit screens should be laid out right to left (Arabic, Hebrew).</summary>
+        public static bool RightToLeftLayout => MMKit.Config != null && MMKit.Config.IsRightToLeft;
+
+        /// <summary>
+        /// Mirrors a built screen for right-to-left languages: rows run right to left, left alignment becomes right
+        /// alignment (layout groups and text), padding and free-placed rects swap sides. Images are not flipped:
+        /// directional icons do that themselves with <see cref="FlipIfRightToLeft"/>. Objects with
+        /// <see cref="KitKeepDirection"/> are left alone with everything under them. Does nothing in left-to-right
+        /// languages. Call it once on what was just built: a second call mirrors back.
+        /// </summary>
+        public static void MirrorForRightToLeft(Transform root, Transform skipChildrenOf = null)
+        {
+            if (!RightToLeftLayout || root == null) return;
+            Mirror(root, skipChildrenOf);
+        }
+
+        static void Mirror(Transform t, Transform skipChildrenOf)
+        {
+            if (t.GetComponent<KitKeepDirection>() != null) return;
+
+            if (t is RectTransform rt) MirrorRect(rt);
+
+            foreach (var group in t.GetComponents<HorizontalOrVerticalLayoutGroup>())
+            {
+                if (group is HorizontalLayoutGroup) group.reverseArrangement = !group.reverseArrangement;
+                group.childAlignment = MirrorAnchor(group.childAlignment);
+                group.padding = SwapSides(group.padding);
+            }
+            var grid = t.GetComponent<GridLayoutGroup>();
+            if (grid != null)
+            {
+                grid.childAlignment = MirrorAnchor(grid.childAlignment);
+                grid.padding = SwapSides(grid.padding);
+                grid.startCorner = grid.startCorner == GridLayoutGroup.Corner.UpperLeft ? GridLayoutGroup.Corner.UpperRight
+                                 : grid.startCorner == GridLayoutGroup.Corner.UpperRight ? GridLayoutGroup.Corner.UpperLeft
+                                 : grid.startCorner == GridLayoutGroup.Corner.LowerLeft ? GridLayoutGroup.Corner.LowerRight
+                                 : GridLayoutGroup.Corner.LowerLeft;
+            }
+            var text = t.GetComponent<TMP_Text>();
+            if (text != null)
+            {
+                if (text.horizontalAlignment == HorizontalAlignmentOptions.Left) text.horizontalAlignment = HorizontalAlignmentOptions.Right;
+                else if (text.horizontalAlignment == HorizontalAlignmentOptions.Right) text.horizontalAlignment = HorizontalAlignmentOptions.Left;
+            }
+
+            if (t == skipChildrenOf) return;
+            for (int i = 0; i < t.childCount; i++) Mirror(t.GetChild(i), skipChildrenOf);
+        }
+
+        /// <summary>Reflects the rect about its parent's vertical centre line. Rects a layout group places are
+        /// placed again by it, so this only matters for free-placed ones.</summary>
+        static void MirrorRect(RectTransform rt)
+        {
+            Vector2 aMin = rt.anchorMin, aMax = rt.anchorMax, oMin = rt.offsetMin, oMax = rt.offsetMax;
+            rt.pivot = new Vector2(1f - rt.pivot.x, rt.pivot.y);
+            rt.anchorMin = new Vector2(1f - aMax.x, aMin.y);
+            rt.anchorMax = new Vector2(1f - aMin.x, aMax.y);
+            rt.offsetMin = new Vector2(-oMax.x, oMin.y);
+            rt.offsetMax = new Vector2(-oMin.x, oMax.y);
+        }
+
+        static RectOffset SwapSides(RectOffset p) => new RectOffset(p.right, p.left, p.top, p.bottom);
+
+        static TextAnchor MirrorAnchor(TextAnchor a)
+        {
+            switch (a)
+            {
+                case TextAnchor.UpperLeft:  return TextAnchor.UpperRight;
+                case TextAnchor.UpperRight: return TextAnchor.UpperLeft;
+                case TextAnchor.MiddleLeft: return TextAnchor.MiddleRight;
+                case TextAnchor.MiddleRight: return TextAnchor.MiddleLeft;
+                case TextAnchor.LowerLeft:  return TextAnchor.LowerRight;
+                case TextAnchor.LowerRight: return TextAnchor.LowerLeft;
+                default: return a;
+            }
+        }
+
+        /// <summary>Flips an arrow or chevron that points along the reading direction (back, forward).</summary>
+        public static void FlipIfRightToLeft(Graphic g)
+        {
+            if (g == null || !RightToLeftLayout) return;
+            var s = g.rectTransform.localScale;
+            g.rectTransform.localScale = new Vector3(-Mathf.Abs(s.x), s.y, s.z);
+        }
+
         /// <summary>True when the text contains Hebrew or Arabic letters (including presentation forms).</summary>
         public static bool HasRightToLeftText(string text)
         {
@@ -362,7 +449,7 @@ namespace MightyMinds.Kit
             t.raycastTarget = false;
             t.textWrappingMode = TextWrappingModes.Normal;
             // Only text written in a right-to-left script: an English fallback in an Arabic UI must not be reversed.
-            t.isRightToLeftText = !forceLtr && MMKit.Config.IsRightToLeft && HasRightToLeftText(text);
+            RightToLeftText.Apply(t, !forceLtr && MMKit.Config.IsRightToLeft && HasRightToLeftText(text));
             var resolvedFont = fontOverride != null ? fontOverride : KitUI.Font;
             if (resolvedFont != null)
             {

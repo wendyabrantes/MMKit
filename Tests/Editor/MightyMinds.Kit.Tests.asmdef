@@ -3,6 +3,8 @@
     "rootNamespace": "MightyMinds.Kit.Tests",
     "references": [
         "MightyMinds.Kit",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

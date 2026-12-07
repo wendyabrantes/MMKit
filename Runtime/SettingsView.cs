@@ -122,7 +122,8 @@ namespace MightyMinds.Kit
             contentWidth = (landscape ? canvasWidth - navSize : canvasWidth) - padLeft - padRight;
 
             BuildScroll(scrollRt, padLeft, padRight);
-            ShowTab(tab);
+            ShowTab(tab);   // mirrors the tab's own content
+            KitUI.MirrorForRightToLeft(transform, content);
         }
 
         float BuildSidebar()
@@ -214,6 +215,7 @@ namespace MightyMinds.Kit
                 img.preserveAspect = true;
                 img.raycastTarget = false;
                 Fixed(img.rectTransform, 42f * aspect, 42f);
+                KitUI.FlipIfRightToLeft(img);   // the arrow points the way back
                 var artLabel = Text(root, MMKit.T("kit.common.back", "Back"), 18f, Color.white, true);
                 artLabel.textWrappingMode = TextWrappingModes.NoWrap;
                 return root;
@@ -234,7 +236,7 @@ namespace MightyMinds.Kit
             fill.rectTransform.offsetMin = new Vector2(3f, 3f);
             fill.rectTransform.offsetMax = new Vector2(-3f, -3f);
             fill.raycastTarget = false;
-            Icon(circle, "back", 22f);
+            KitUI.FlipIfRightToLeft(Icon(circle, "back", 22f));
 
             var label = Text(root, MMKit.T("kit.common.back", "Back"), 18f, Color.white, true);
             label.textWrappingMode = TextWrappingModes.NoWrap;
@@ -346,12 +348,15 @@ namespace MightyMinds.Kit
                 Destroy(child);
             }
 
+            int built = content.childCount;   // the old children stay until the end of the frame
             switch (t)
             {
                 case Tab.About:    BuildAbout();    break;
                 case Tab.Settings: BuildSettings(); break;
                 case Tab.Faq:      BuildFaq();      break;
             }
+            for (int i = built; i < content.childCount; i++)
+                KitUI.MirrorForRightToLeft(content.GetChild(i));
 
             LayoutRebuilder.ForceRebuildLayoutImmediate(content);
             scroll.verticalNormalizedPosition = 1f;
@@ -526,7 +531,7 @@ namespace MightyMinds.Kit
             {
                 var chevron = KitUI.Rect("Chevron", row);
                 Fixed(chevron, 20f, 20f);
-                Icon(chevron, "right", 20f);
+                KitUI.FlipIfRightToLeft(Icon(chevron, "right", 20f));
 
                 var hit = row.gameObject.AddComponent<Image>();
                 hit.color = new Color(0f, 0f, 0f, 0f);
@@ -545,6 +550,7 @@ namespace MightyMinds.Kit
 
             var knobRoot = KitUI.Rect("Knob", track.transform);
             knobRoot.sizeDelta = new Vector2(27f, 27f);
+            knobRoot.gameObject.AddComponent<KitKeepDirection>();   // Refresh places the knob for both directions
             KitUI.Shadow(knobRoot, 13.5f, 4f, KnobShadow, 2f);
             var knob = KitUI.Box("Fill", knobRoot, Color.white, true, 13.5f);
             KitUI.Stretch(knob.rectTransform);
@@ -556,7 +562,9 @@ namespace MightyMinds.Kit
                 track.color = on ? Green : ToggleOff;
                 knobRoot.anchorMin = knobRoot.anchorMax = new Vector2(0f, 0.5f);
                 knobRoot.pivot = new Vector2(0.5f, 0.5f);
-                knobRoot.anchoredPosition = new Vector2(on ? 35.5f : 15.5f, 0f);
+                float x = on ? 35.5f : 15.5f;
+                if (KitUI.RightToLeftLayout) x = 51f - x;   // right to left: on is the knob at the left
+                knobRoot.anchoredPosition = new Vector2(x, 0f);
             }
 
             var btn = track.gameObject.AddComponent<Button>();
