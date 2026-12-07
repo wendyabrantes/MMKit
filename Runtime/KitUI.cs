@@ -244,9 +244,71 @@ namespace MightyMinds.Kit
             }
         }
 
+        /// <summary>Chunky display font for card headlines and primary buttons; falls back to <see cref="Font"/>.</summary>
+        public static TMP_FontAsset DisplayFont => MMKit.Config.DisplayFont != null ? MMKit.Config.DisplayFont : Font;
+
+        /// <summary>Scales a canvas so 1 unit equals 1 Figma pixel on the 440 x 956 reference screen (portrait or landscape).</summary>
+        public static float SetupDesignCanvas(UnityEngine.UI.CanvasScaler scaler)
+        {
+            const float DesignShort = 440f, DesignLong = 956f;
+            float shortPx = Mathf.Max(1f, Mathf.Min(Screen.width, Screen.height));
+            float longPx  = Mathf.Max(1f, Mathf.Max(Screen.width, Screen.height));
+            float k = Mathf.Min(shortPx / DesignShort, longPx / DesignLong);
+            scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ConstantPixelSize;
+            scaler.scaleFactor = k;
+            scaler.referencePixelsPerUnit = 100f;
+            return k;
+        }
+
+        static readonly System.Collections.Generic.Dictionary<string, Sprite> gradientCache =
+            new System.Collections.Generic.Dictionary<string, Sprite>();
+
+        /// <summary>A 9-sliced rounded box filled with a top-to-bottom linear gradient.</summary>
+        public static UnityEngine.UI.Image VerticalGradientBox(string name, Transform parent, Color topColor, Color bottomColor, float radius = 40f)
+        {
+            string key = $"{ColorUtility.ToHtmlStringRGBA(topColor)}_{ColorUtility.ToHtmlStringRGBA(bottomColor)}";
+            if (!gradientCache.TryGetValue(key, out var sprite) || sprite == null)
+            {
+                const int size = 128, r = (int)RoundRadius;
+                var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+                {
+                    wrapMode = TextureWrapMode.Clamp,
+                    filterMode = FilterMode.Bilinear,
+                    hideFlags = HideFlags.HideAndDontSave
+                };
+                var px = new Color32[size * size];
+                for (int y = 0; y < size; y++)
+                {
+                    float t = y / (float)(size - 1);
+                    Color rowColor = Color.Lerp(bottomColor, topColor, t);
+                    for (int x = 0; x < size; x++)
+                    {
+                        float cx = Mathf.Clamp(x + 0.5f, r, size - r);
+                        float cy = Mathf.Clamp(y + 0.5f, r, size - r);
+                        float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(cx, cy));
+                        float a = Mathf.Clamp01(r - d + 0.5f);
+                        px[y * size + x] = new Color(rowColor.r, rowColor.g, rowColor.b, rowColor.a * a);
+                    }
+                }
+                tex.SetPixels32(px);
+                tex.Apply();
+                sprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0,
+                    SpriteMeshType.FullRect, new Vector4(r, r, r, r));
+                sprite.hideFlags = HideFlags.HideAndDontSave;
+                gradientCache[key] = sprite;
+            }
+
+            var rt = Rect(name, parent);
+            var img = rt.gameObject.AddComponent<UnityEngine.UI.Image>();
+            img.sprite = sprite;
+            img.type = UnityEngine.UI.Image.Type.Sliced;
+            img.pixelsPerUnitMultiplier = RoundRadius / Mathf.Max(0.5f, radius);
+            return img;
+        }
+
         public static TextMeshProUGUI Label(Transform parent, string text, float size, Color color,
             FontStyles style = FontStyles.Normal, TextAlignmentOptions align = TextAlignmentOptions.Center,
-            float preferredHeight = -1f)
+            float preferredHeight = -1f, TMP_FontAsset fontOverride = null, bool forceLtr = false)
         {
             var rt = Rect("Label", parent);
             var t = rt.gameObject.AddComponent<TextMeshProUGUI>();
@@ -257,13 +319,104 @@ namespace MightyMinds.Kit
             t.alignment = align;
             t.raycastTarget = false;
             t.textWrappingMode = TextWrappingModes.Normal;
-            if (KitUI.Font != null) t.font = KitUI.Font;
+            t.isRightToLeftText = !forceLtr && MMKit.Config.IsRightToLeft;
+            var resolvedFont = fontOverride != null ? fontOverride : KitUI.Font;
+            if (resolvedFont != null) t.font = resolvedFont;
             if (preferredHeight > 0f)
             {
-                var le = rt.gameObject.AddComponent<LayoutElement>();
+                var le = rt.gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
                 le.preferredHeight = preferredHeight;
             }
             return t;
+        }
+
+        /// <summary>
+        /// Tactile 3D rounded button matching the Figma Rate/Redeem design (#25C0DF face, dark bottom lip,
+        /// subtle top highlight, drop shadow, and centered white label).
+        /// </summary>
+        public static UnityEngine.UI.Button Make3DButton(Transform parent, string text, float width, float height,
+            float radius, float lipHeight, float fontSize, TMP_FontAsset font, Action onClick,
+            FontStyles fontStyle = FontStyles.Normal, bool forceLtr = false)
+        {
+            var root = Rect(text + "_3DButton", parent);
+            root.sizeDelta = new Vector2(width, height);
+            var le = root.gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
+            le.preferredWidth = width;
+            le.preferredHeight = height;
+            le.minWidth = width;
+            le.minHeight = height;
+
+            // Soft drop shadow beneath the 3D lip
+            Shadow(root, radius, 6f, new Color(0f, 0f, 0f, 0.24f), lipHeight * 0.85f);
+
+            // Darker teal 3D base lip (#167082 = #25C0DF with 42% black inner shadow)
+            var baseImg = Box("Lip", root, new Color32(0x16, 0x70, 0x82, 255), true, radius);
+            Stretch(baseImg.rectTransform);
+            baseImg.raycastTarget = true;
+
+            // Bright top highlight ring (#51CEE7 = #25C0DF with 19% white highlight)
+            var highlight = Box("Highlight", root, new Color32(0x51, 0xCE, 0xE7, 255), true, radius);
+            var hrt = highlight.rectTransform;
+            hrt.anchorMin = Vector2.zero;
+            hrt.anchorMax = Vector2.one;
+            hrt.offsetMin = new Vector2(0f, lipHeight);
+            hrt.offsetMax = Vector2.zero;
+            highlight.raycastTarget = false;
+
+            // Main teal face (#25C0DF) inset slightly below the top highlight
+            float topHighlight = Mathf.Max(2f, lipHeight * 0.65f);
+            var face = Box("Face", root, new Color32(0x25, 0xC0, 0xDF, 255), true, Mathf.Max(4f, radius - 1f));
+            var frt = face.rectTransform;
+            frt.anchorMin = Vector2.zero;
+            frt.anchorMax = Vector2.one;
+            frt.offsetMin = new Vector2(0f, lipHeight);
+            frt.offsetMax = new Vector2(0f, -topHighlight);
+            face.raycastTarget = false;
+
+            var btn = root.gameObject.AddComponent<UnityEngine.UI.Button>();
+            btn.targetGraphic = face;
+            var colors = btn.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(1.04f, 1.04f, 1.04f, 1f);
+            colors.pressedColor = new Color(0.86f, 0.86f, 0.86f, 1f);
+            colors.selectedColor = Color.white;
+            btn.colors = colors;
+
+            var label = Label(face.transform, text, fontSize, Color.white, fontStyle,
+                TextAlignmentOptions.Center, -1f, font, forceLtr);
+            Stretch(label.rectTransform);
+            label.margin = new Vector4(14f, 0f, 14f, 0f);
+            label.characterSpacing = 2f;
+            label.enableAutoSizing = true;
+            label.fontSizeMax = fontSize;
+            label.fontSizeMin = Mathf.Max(13f, fontSize * 0.55f);
+
+            if (onClick != null) btn.onClick.AddListener(() => onClick());
+            return btn;
+        }
+
+        /// <summary>Uppercase secondary dismiss link ("NOT NOW") with a comfortable touch hitbox.</summary>
+        public static UnityEngine.UI.Button MakeTextLink(Transform parent, string text, Color color, float fontSize, Action onClick)
+        {
+            var hit = Box(text + "_Link", parent, new Color(1f, 1f, 1f, 0f), false);
+            hit.rectTransform.sizeDelta = new Vector2(220f, 32f);
+            var le = hit.gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
+            le.preferredWidth = 220f;
+            le.preferredHeight = 28f;
+            le.minHeight = 28f;
+
+            var btn = hit.gameObject.AddComponent<UnityEngine.UI.Button>();
+            btn.targetGraphic = hit;
+
+            var label = Label(hit.transform, text, fontSize, color, FontStyles.Bold);
+            Stretch(label.rectTransform);
+            label.characterSpacing = 6f;
+            label.enableAutoSizing = true;
+            label.fontSizeMax = fontSize;
+            label.fontSizeMin = 11f;
+
+            if (onClick != null) btn.onClick.AddListener(() => onClick());
+            return btn;
         }
 
         public static Button MakeButton(Transform parent, string text, Color color, Action onClick,

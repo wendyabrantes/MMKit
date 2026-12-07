@@ -7,96 +7,215 @@ using UnityEngine.UI;
 namespace MightyMinds.Kit
 {
     /// <summary>
-    /// Parental gate: a two-digit addition a young child cannot solve. Three wrong answers cancel.
-    /// Use <see cref="MMKit.RequireGate"/> rather than calling this directly.
+    /// Parental gate restyled to the Figma Rate/2 design: purple-pink gradient card, "Grown-ups only"
+    /// header, context subtitle, two boxed answer slots, 2x5 tactile teal keys, and "NOT NOW" dismiss.
+    /// Three wrong answers cancel. Use <see cref="MMKit.RequireGate"/> rather than calling directly.
     /// </summary>
     internal sealed class GateView : KitView
     {
         const int MaxFails = 3;
 
-        string title;
+        static readonly Color GradTop      = new Color32(0xB0, 0x83, 0xFF, 255);
+        static readonly Color GradBottom   = new Color32(0xFF, 0xB2, 0xFB, 255);
+        static readonly Color InnerLip     = new Color32(0xC2, 0x85, 0xC6, 255);
+        static readonly Color ProblemColor = new Color32(0x5F, 0x37, 0x85, 255);
+        static readonly Color DismissColor = new Color(0x5F / 255f, 0x37 / 255f, 0x85 / 255f, 0.85f);
+        static readonly Color ErrorColor   = new Color(0.85f, 0.2f, 0.2f, 1f);
+
+        string subtitle;
         Action onPass, onCancel;
-        TextMeshProUGUI problem;
+        RectTransform sumBoxRt;
+        TextMeshProUGUI equationLabel;
+        TextMeshProUGUI slot1Label, slot2Label;
+        UnityEngine.UI.Image slot1Border, slot2Border;
         int a, b, answer, fails;
         string input = "";
         bool busy;
+        int lastW, lastH;
 
-        public static void Show(string title, Action onPass, Action onCancel)
+        public static void Show(string subtitle, Action onPass, Action onCancel)
         {
             var v = Create<GateView>("MMKit_ParentalGate");
-            v.title = title;
+            v.subtitle = subtitle;
             v.onPass = onPass;
             v.onCancel = onCancel;
             v.Open();
         }
 
-        // Layout and colours follow the puzzle game's parental gate prefab (850 x 850 card).
-        static readonly Color ProblemColor = new Color32(0x5F, 0x37, 0x85, 255);
+        protected override void Update()
+        {
+            if (Screen.width != lastW || Screen.height != lastH)
+            {
+                lastW = Screen.width;
+                lastH = Screen.height;
+                var scaler = GetComponent<CanvasScaler>();
+                if (scaler != null) KitUI.SetupDesignCanvas(scaler);
+            }
+        }
 
         protected override void Build()
         {
-            MakeBackdrop(0.65f);
+            lastW = Screen.width;
+            lastH = Screen.height;
+            KitUI.SetupDesignCanvas(GetComponent<CanvasScaler>());
 
-            var card = Sprite("Card", transform, "MMKit/gate_background", Image.Type.Sliced);
-            Card = card.rectTransform;
+            var backdrop = MakeBackdrop(0.60f);
+            var backdropBtn = backdrop.gameObject.AddComponent<UnityEngine.UI.Button>();
+            backdropBtn.transition = Selectable.Transition.None;
+            backdropBtn.onClick.AddListener(Cancel);
+
+            // Outer 5px white border frame (384 wide, radius 48)
+            var outerWhite = KitUI.Box("Card", transform, Color.white, true, 48f);
+            Card = outerWhite.rectTransform;
             Card.anchorMin = Card.anchorMax = Card.pivot = new Vector2(0.5f, 0.5f);
-            Card.sizeDelta = new Vector2(850f, 850f);
+            Card.sizeDelta = new Vector2(384f, 0f);
 
-            // Instruction, top-left
-            var instruction = KitUI.Label(Card, title ?? MMKit.T("kit.gate.hint", "Solve the problem to continue\u2026"),
-                50f, Color.white, FontStyles.Bold, TextAlignmentOptions.TopLeft);
-            var ir = instruction.rectTransform;
-            ir.anchorMin = ir.anchorMax = ir.pivot = new Vector2(0f, 1f);
-            ir.anchoredPosition = new Vector2(55f, -55f);
-            ir.sizeDelta = new Vector2(565f, 136f);
+            KitUI.Shadow(Card, 48f, 32f, new Color(0f, 0f, 0f, 0.25f), 12f);
 
-            // Close button, top-right
-            var close = Sprite("Close", Card, "MMKit/gate_close", Image.Type.Simple);
-            var cr = close.rectTransform;
-            cr.anchorMin = cr.anchorMax = cr.pivot = new Vector2(1f, 1f);
-            cr.anchoredPosition = new Vector2(-55f, -55f);
-            cr.sizeDelta = new Vector2(110f, 110f);
-            var closeBtn = close.gameObject.AddComponent<Button>();
-            closeBtn.targetGraphic = close;
-            closeBtn.onClick.AddListener(Cancel);
+            // Darker bottom inner lip inside the 5px white border (matches Figma -15px inner shadow)
+            var lip = KitUI.Box("GradientLip", Card, InnerLip, true, 43f);
+            lip.raycastTarget = false;
+            var lipLe = lip.gameObject.AddComponent<LayoutElement>();
+            lipLe.ignoreLayout = true;
+            KitUI.Stretch(lip.rectTransform);
+            lip.rectTransform.offsetMin = new Vector2(5f, 5f);
+            lip.rectTransform.offsetMax = new Vector2(-5f, -5f);
 
-            // The sum
-            var box = Sprite("Problem", Card, "MMKit/gate_problem", Image.Type.Sliced);
-            var br = box.rectTransform;
-            br.anchorMin = br.anchorMax = br.pivot = new Vector2(0.5f, 0.5f);
-            br.anchoredPosition = new Vector2(0f, 129f);
-            br.sizeDelta = new Vector2(730f, 163f);
-            problem = KitUI.Label(box.transform, "", 85f, ProblemColor, FontStyles.Bold);
-            KitUI.Stretch(problem.rectTransform);
+            // Linear purple -> pink gradient surface inset above the bottom lip
+            var grad = KitUI.VerticalGradientBox("GradientFill", Card, GradTop, GradBottom, 43f);
+            grad.raycastTarget = false;
+            var gradLe = grad.gameObject.AddComponent<LayoutElement>();
+            gradLe.ignoreLayout = true;
+            KitUI.Stretch(grad.rectTransform);
+            grad.rectTransform.offsetMin = new Vector2(5f, 15f);
+            grad.rectTransform.offsetMax = new Vector2(-5f, -5f);
 
-            // Digits 1-9 then 0, five to a row
-            var grid = KitUI.Grid(Card, 5, new Vector2(130f, 130f), 14f);
-            var gr = (RectTransform)grid.transform;
-            gr.anchorMin = new Vector2(0f, 0f);
-            gr.anchorMax = new Vector2(1f, 0f);
-            gr.pivot = new Vector2(0.5f, 0.5f);
-            gr.anchoredPosition = new Vector2(0f, 189.8f);
-            gr.sizeDelta = new Vector2(0f, 379.7f);
-            for (int d = 1; d <= 10; d++)
-            {
-                int digit = d % 10;
-                var key = Sprite("Digit" + digit, grid.transform, "MMKit/gate_digit", Image.Type.Simple);
-                var btn = key.gameObject.AddComponent<Button>();
-                btn.targetGraphic = key;
-                btn.onClick.AddListener(() => OnDigit(digit));
-                var label = KitUI.Label(key.transform, digit.ToString(), 80f, Color.white, FontStyles.Bold);
-                KitUI.Stretch(label.rectTransform);
-            }
+            var vStack = outerWhite.gameObject.AddComponent<VerticalLayoutGroup>();
+            vStack.padding = new RectOffset(28, 28, 36, 30);
+            vStack.spacing = 16f;
+            vStack.childAlignment = TextAnchor.UpperCenter;
+            vStack.childControlWidth = true;
+            vStack.childControlHeight = true;
+            vStack.childForceExpandWidth = false;
+            vStack.childForceExpandHeight = false;
+
+            var fitter = outerWhite.gameObject.AddComponent<ContentSizeFitter>();
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            bool hasDisplay = MMKit.Config.DisplayFont != null;
+
+            // 1. "Grown-ups only" display title
+            var heading = KitUI.Label(Card,
+                MMKit.T("kit.gate.title", "Grown-ups only"),
+                32f, Color.white, hasDisplay ? FontStyles.Normal : FontStyles.Bold,
+                TextAlignmentOptions.Center, -1f, KitUI.DisplayFont);
+            var headingLe = heading.gameObject.AddComponent<LayoutElement>();
+            headingLe.preferredWidth = 320f;
+            headingLe.minWidth = 320f;
+
+            // 2. Context subtitle ("Solve the sum to open the rating." / default hint)
+            string subText = !string.IsNullOrEmpty(subtitle)
+                ? subtitle
+                : MMKit.T("kit.gate.hint", "Solve the problem to continue\u2026");
+            var sub = KitUI.Label(Card, subText, 17f, new Color(1f, 1f, 1f, 0.92f),
+                FontStyles.Normal, TextAlignmentOptions.Center);
+            sub.lineSpacing = 6f;
+            var subLe = sub.gameObject.AddComponent<LayoutElement>();
+            subLe.preferredWidth = 320f;
+            subLe.minWidth = 320f;
+
+            // 3. White rounded sum box (328 x 96, radius 24) with equation + 2 digit slots
+            var sumOuter = KitUI.Box("Sum", Card, new Color32(0xE0, 0xD6, 0xEB, 255), true, 24f);
+            sumOuter.raycastTarget = false;
+            sumBoxRt = sumOuter.rectTransform;
+            var sumLe = sumOuter.gameObject.AddComponent<LayoutElement>();
+            sumLe.preferredWidth = 328f;
+            sumLe.preferredHeight = 96f;
+            sumLe.minWidth = 328f;
+            sumLe.minHeight = 96f;
+
+            var sumInner = KitUI.Box("SumInner", sumOuter.transform, Color.white, true, 23f);
+            sumInner.raycastTarget = false;
+            KitUI.Stretch(sumInner.rectTransform);
+            sumInner.rectTransform.offsetMax = new Vector2(0f, -5f); // subtle top inner shadow
+
+            var sumRow = sumInner.gameObject.AddComponent<HorizontalLayoutGroup>();
+            sumRow.padding = new RectOffset(14, 14, 0, 0);
+            sumRow.spacing = 8f;
+            sumRow.childAlignment = TextAnchor.MiddleCenter;
+            sumRow.childControlWidth = true;
+            sumRow.childControlHeight = true;
+            sumRow.childForceExpandWidth = false;
+            sumRow.childForceExpandHeight = false;
+
+            equationLabel = KitUI.Label(sumInner.transform, "", 42f, ProblemColor,
+                hasDisplay ? FontStyles.Normal : FontStyles.Bold,
+                TextAlignmentOptions.MidlineRight, -1f, KitUI.DisplayFont, forceLtr: true);
+            equationLabel.textWrappingMode = TextWrappingModes.NoWrap;
+
+            BuildDigitSlot(sumInner.transform, hasDisplay, out slot1Border, out slot1Label);
+            BuildDigitSlot(sumInner.transform, hasDisplay, out slot2Border, out slot2Label);
+
+            // 4. Keypad: 2 rows x 5 columns (1-5, 6-0), 58x58 keys, 10px gap
+            var keypad = KitUI.Rect("Keypad", Card);
+            var keypadStack = keypad.gameObject.AddComponent<VerticalLayoutGroup>();
+            keypadStack.spacing = 10f;
+            keypadStack.childAlignment = TextAnchor.MiddleCenter;
+            keypadStack.childControlWidth = true;
+            keypadStack.childControlHeight = true;
+            keypadStack.childForceExpandWidth = false;
+            keypadStack.childForceExpandHeight = false;
+
+            BuildKeypadRow(keypad, 1, 5);
+            BuildKeypadRow(keypad, 6, 10);
+
+            // 5. "NOT NOW" dismiss button at bottom
+            KitUI.MakeTextLink(Card,
+                MMKit.T("kit.review.not_now", "Not now").ToUpperInvariant(),
+                DismissColor, 15f, Cancel);
 
             NewProblem();
         }
 
-        static Image Sprite(string name, Transform parent, string resource, Image.Type type)
+        static void BuildDigitSlot(Transform parent, bool hasDisplay, out UnityEngine.UI.Image border, out TextMeshProUGUI digitLabel)
         {
-            var img = KitUI.Box(name, parent, Color.white, false);
-            img.sprite = KitUI.LoadSprite(resource);
-            img.type = type;
-            return img;
+            border = KitUI.Box("DigitSlot", parent, ProblemColor, true, 12f);
+            border.raycastTarget = false;
+            var le = border.gameObject.AddComponent<LayoutElement>();
+            le.preferredWidth = 44f;
+            le.preferredHeight = 58f;
+            le.minWidth = 44f;
+            le.minHeight = 58f;
+
+            var inner = KitUI.Box("Inner", border.transform, Color.white, true, 10f);
+            inner.raycastTarget = false;
+            KitUI.Stretch(inner.rectTransform);
+            inner.rectTransform.offsetMin = new Vector2(2f, 2f);
+            inner.rectTransform.offsetMax = new Vector2(-2f, -2f);
+
+            digitLabel = KitUI.Label(inner.transform, "", 38f, ProblemColor,
+                hasDisplay ? FontStyles.Normal : FontStyles.Bold,
+                TextAlignmentOptions.Center, -1f, KitUI.DisplayFont, forceLtr: true);
+            KitUI.Stretch(digitLabel.rectTransform);
+        }
+
+        void BuildKeypadRow(Transform parent, int fromInclusive, int toInclusive)
+        {
+            var row = KitUI.Rect("Row", parent);
+            var h = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+            h.spacing = 10f;
+            h.childAlignment = TextAnchor.MiddleCenter;
+            h.childControlWidth = true;
+            h.childControlHeight = true;
+            h.childForceExpandWidth = false;
+            h.childForceExpandHeight = false;
+
+            for (int d = fromInclusive; d <= toInclusive; d++)
+            {
+                int digit = d % 10;
+                KitUI.Make3DButton(row, digit.ToString(), 58f, 62f, 16f, 4f, 28f, KitUI.Font,
+                    () => OnDigit(digit), FontStyles.Bold, forceLtr: true);
+            }
         }
 
         void NewProblem()
@@ -110,10 +229,18 @@ namespace MightyMinds.Kit
 
         void Refresh(Color? tint = null)
         {
-            string d1 = input.Length > 0 ? input.Substring(0, 1) : "_";
-            string d2 = input.Length > 1 ? input.Substring(1, 1) : "_";
-            problem.text = $"{a} + {b} = {d1} {d2}";
-            problem.color = tint ?? ProblemColor;
+            Color c = tint ?? ProblemColor;
+            equationLabel.text = $"{a} + {b} =";
+            equationLabel.color = c;
+
+            slot1Label.text = input.Length > 0 ? input.Substring(0, 1) : "";
+            slot2Label.text = input.Length > 1 ? input.Substring(1, 1) : "";
+            slot1Label.color = c;
+            slot2Label.color = c;
+
+            Color borderCol = tint ?? new Color(ProblemColor.r, ProblemColor.g, ProblemColor.b, 0.45f);
+            slot1Border.color = input.Length > 0 || tint.HasValue ? c : borderCol;
+            slot2Border.color = input.Length > 1 || tint.HasValue ? c : borderCol;
         }
 
         void OnDigit(int d)
@@ -135,7 +262,7 @@ namespace MightyMinds.Kit
         {
             busy = true;
             bool ok = int.TryParse(input, out int n) && n == answer;
-            Refresh(ok ? MMKit.Config.Positive : new Color(0.85f, 0.2f, 0.2f));
+            Refresh(ok ? MMKit.Config.Positive : ErrorColor);
             yield return new WaitForSecondsRealtime(0.4f);
 
             if (ok) { Close(onPass); yield break; }
@@ -150,14 +277,14 @@ namespace MightyMinds.Kit
 
         IEnumerator Shake()
         {
-            var rt = problem.rectTransform;
-            Vector2 origin = rt.anchoredPosition;
+            if (sumBoxRt == null) yield break;
+            Vector2 origin = sumBoxRt.anchoredPosition;
             for (float t = 0f; t < 0.35f; t += Time.unscaledDeltaTime)
             {
-                rt.anchoredPosition = origin + new Vector2(Mathf.Sin(t * 60f) * 14f * (1f - t / 0.35f), 0f);
+                sumBoxRt.anchoredPosition = origin + new Vector2(Mathf.Sin(t * 60f) * 14f * (1f - t / 0.35f), 0f);
                 yield return null;
             }
-            rt.anchoredPosition = origin;
+            sumBoxRt.anchoredPosition = origin;
         }
     }
 }

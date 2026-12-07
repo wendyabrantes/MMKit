@@ -1,0 +1,41 @@
+fileFormatVersion: 2
+guid: 94f3a8127d4b4a8cb530d791a2e461c9
+PluginImporter:
+  externalObjects: {}
+  serializedVersion: 3
+  iconMap: {}
+  executionOrder: {}
+  defineConstraints: []
+  isPreloaded: 0
+  isOverridable: 1
+  isExplicitlyReferenced: 0
+  validateReferences: 1
+  platformData:
+    Any:
+      enabled: 0
+      settings:
+        Exclude Android: 1
+        Exclude Editor: 1
+        Exclude Linux64: 1
+        Exclude OSXUniversal: 1
+        Exclude VisionOS: 0
+        Exclude Win: 1
+        Exclude Win64: 1
+        Exclude iOS: 0
+    VisionOS:
+      enabled: 1
+      settings:
+        AddToEmbeddedBinaries: false
+        CPU: AnyCPU
+        CompileFlags: 
+        FrameworkDependencies: StoreKit;UIKit;
+    iOS:
+      enabled: 1
+      settings:
+        AddToEmbeddedBinaries: false
+        CPU: AnyCPU
+        CompileFlags: 
+        FrameworkDependencies: StoreKit;UIKit;
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -5,9 +5,8 @@ namespace MightyMinds.Kit
 {
     /// <summary>
     /// Asks for a store rating at a good moment, no more often than the policy in <see cref="MMKitConfig"/>.
-    /// Call <see cref="RegisterCompletion"/> whenever the child finishes an activity, and
-    /// <see cref="MaybePrompt"/> on a calm screen (e.g. after the celebration). The prompt is shown
-    /// behind the parental gate, as required for kids' apps.
+    /// Flow: <see cref="RatePromptView"/> (Rate/1 card) -&gt; <see cref="GateView"/> (Rate/2 grown-ups check,
+    /// skipped if already in a gated session) -&gt; Apple SKStoreReviewController / Google Play In-App Review.
     /// </summary>
     public static class ReviewPrompter
     {
@@ -36,19 +35,26 @@ namespace MightyMinds.Kit
             if (shownThisSession) return false;
             var c = MMKit.Config;
             if (PlayerPrefs.GetInt(PromptCountKey, 0) >= c.MaxPrompts) return false;
-            if (PlayerPrefs.GetInt(CompletedKey, 0) < c.MinCompletedActivities) return false;
+            bool hasActivityOrPurchase = PlayerPrefs.GetInt(CompletedKey, 0) >= c.MinCompletedActivities
+                                         || (c.HasPurchased != null && c.HasPurchased());
+            if (!hasActivityOrPurchase) return false;
             if (DaysSince(FirstLaunchKey) < c.MinDaysSinceInstall) return false;
             if (PlayerPrefs.HasKey(LastPromptKey) && DaysSince(LastPromptKey) < c.MinDaysBetweenPrompts) return false;
             if (PlayerPrefs.HasKey(LastDismissKey) && DaysSince(LastDismissKey) < c.MinDaysAfterDismiss) return false;
             return true;
         }
 
-        /// <summary>Shows the gated rating request if the policy allows it. Returns true if it was shown.</summary>
-        public static bool MaybePrompt(Action onDone = null)
+        /// <summary>Shows the Rate/1 ask card (and gate) if the policy allows it. Returns true if shown.</summary>
+        public static bool MaybePrompt(Action onDone = null) => MaybePrompt(null, onDone);
+
+        /// <summary>Shows the Rate/1 ask card (and gate) with an explicit analytics trigger ("pause", "grown_ups_area").</summary>
+        public static bool MaybePrompt(string trigger, Action onDone = null)
         {
             if ((!MMKit.InGatedSession && MMKit.IsOverlayOpen) || !ShouldPrompt()) return false;
 
             shownThisSession = true;
+            bool gateAlreadyPassed = MMKit.InGatedSession;
+            string trig = !string.IsNullOrEmpty(trigger) ? trigger : (gateAlreadyPassed ? "grown_ups_area" : "pause");
 
             void CompleteReviewRequest()
             {
@@ -57,39 +63,49 @@ namespace MightyMinds.Kit
                 PlayerPrefs.DeleteKey(LastDismissKey);
                 PlayerPrefs.Save();
 
-                KitAnalytics.Track("review_requested");
+                KitAnalytics.Track("review_requested", ("trigger", trig));
                 RequestReview();
                 onDone?.Invoke();
             }
 
-            if (MMKit.InGatedSession)
+            void RecordDismiss()
             {
-                KitAnalytics.Track("review_prompt_shown");
-                CompleteReviewRequest();
-                return true;
+                PlayerPrefs.SetString(LastDismissKey, DateTime.UtcNow.Ticks.ToString());
+                PlayerPrefs.Save();
+                KitAnalytics.Track("review_prompt_dismissed", ("trigger", trig));
+                onDone?.Invoke();
             }
 
-            KitAnalytics.Track("review_prompt_shown");
-            MMKit.RequireGate(
-                CompleteReviewRequest,
-                () =>
+            KitAnalytics.Track("review_prompt_shown", ("trigger", trig));
+            RatePromptView.Show(
+                onRate: () =>
                 {
-                    PlayerPrefs.SetString(LastDismissKey, DateTime.UtcNow.Ticks.ToString());
-                    PlayerPrefs.Save();
-                    KitAnalytics.Track("review_prompt_dismissed");
-                    onDone?.Invoke();
+                    if (gateAlreadyPassed || MMKit.InGatedSession)
+                    {
+                        CompleteReviewRequest();
+                    }
+                    else
+                    {
+                        MMKit.RequireGate(
+                            CompleteReviewRequest,
+                            RecordDismiss,
+                            MMKit.T("kit.review.gate_subtitle", "Solve the sum to open the rating."));
+                    }
                 },
-                MMKit.T("kit.review.gate_title", "Grown-ups: solve this to leave us a rating"));
+                onDismiss: RecordDismiss);
+
             return true;
         }
 
-        /// <summary>Native in-app rating dialog on iOS; store review page elsewhere.</summary>
+        /// <summary>Native in-app rating dialog on iOS and Android; store review page in Editor / other platforms.</summary>
         internal static void RequestReview()
         {
 #if UNITY_IOS && !UNITY_EDITOR
             UnityEngine.iOS.Device.RequestStoreReview();
+#elif UNITY_ANDROID && !UNITY_EDITOR
+            AndroidInAppReview.Request(OpenStoreReviewPage);
 #else
-            OpenStoreReviewPage();
+            Debug.Log("[MMKit] Review: requests native in-app rating dialog on device.");
 #endif
         }
 

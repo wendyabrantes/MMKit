@@ -93,12 +93,18 @@ namespace MightyMinds.Kit
         // ── Review prompt policy ──────────────────────────────────────────────
         public int MinCompletedActivities = 3;
         public int MinDaysSinceInstall    = 0;
-        public int MinDaysBetweenPrompts  = 90;
+        public int MinDaysBetweenPrompts  = 125;
         public int MinDaysAfterDismiss    = 1;
         public int MaxPrompts             = 3;
+        /// <summary>True when the player has bought something, making them eligible for a rating ask even before <see cref="MinCompletedActivities"/>.</summary>
+        public Func<bool> HasPurchased    = null;
 
         // ── Look ──────────────────────────────────────────────────────────────
         public TMP_FontAsset Font = null;                    // null = bundled Nunito
+        /// <summary>Chunky display typeface for card headlines and 3D primary buttons (e.g. Luckiest Guy). Null falls back to <see cref="Font"/> / Nunito.</summary>
+        public TMP_FontAsset DisplayFont = null;
+        /// <summary>True for right-to-left scripts (Arabic, Hebrew) so dynamic labels enable TMP RTL shaping.</summary>
+        public bool IsRightToLeft = false;
         // Gate defaults follow the Mighty Minds puzzle game; the parent area uses Primary / Positive.
         public Color Primary   = new Color32(0x4A, 0x96, 0xFF, 255);   // blue: sidebar, links, toggle
         public Color Accent    = new Color32(0xA4, 0x5E, 0xE5, 255);   // purple
@@ -129,9 +135,16 @@ namespace MightyMinds.Kit
             KitAnalytics.Initialize();
         }
 
-        /// <summary>True while a kit overlay (gate, settings) is on screen. Games that read the pointer directly
+        /// <summary>True while a kit overlay (gate, settings, rating prompt) is on screen. Games that read the pointer directly
         /// (instead of through uGUI) should ignore input while this is true.</summary>
         public static bool IsOverlayOpen => KitView.OpenCount > 0;
+
+        /// <summary>Dismisses any open kit overlays (e.g. when a redeemed pack celebration takes over).</summary>
+        public static void CloseOverlays()
+        {
+            foreach (var v in UnityEngine.Object.FindObjectsByType<KitView>(FindObjectsSortMode.None))
+                if (v != null) v.Close();
+        }
 
         /// <summary>True when a screen position is over kit UI (an open overlay or the settings button).</summary>
         public static bool IsOverKitUi(Vector2 screenPosition)
@@ -167,13 +180,20 @@ namespace MightyMinds.Kit
         public static void ShowAbout() => Gated(SettingsView.Show);
 
         /// <summary>Send the player to the store's "write a review" page (gated).</summary>
-        public static void RateApp() => Gated(() => { KitAnalytics.Track("rate_us_tapped"); ReviewPrompter.OpenStoreReviewPage(); });
+        public static void RateApp() => RateApp("settings");
+
+        /// <summary>Send the player to the store's "write a review" page with an analytics trigger tag (gated).</summary>
+        public static void RateApp(string trigger) => Gated(
+            () => { KitAnalytics.Track("rate_us_tapped", ("trigger", string.IsNullOrEmpty(trigger) ? "settings" : trigger)); ReviewPrompter.OpenStoreReviewPage(); },
+            T("kit.review.gate_subtitle", "Solve the sum to open the rating."));
 
         /// <summary>Raised whenever the store code-redemption flow is opened so IAP managers can re-fetch purchases on return.</summary>
         public static event Action CodeRedemptionOpened;
 
         /// <summary>Open the Apple offer-code sheet / Google Play promo redemption page (gated).</summary>
-        public static void RedeemCode() => Gated(RedeemCodeUngated);
+        public static void RedeemCode() => Gated(
+            RedeemCodeUngated,
+            T("kit.redeem.gate_subtitle", "Solve the sum to redeem your code."));
 
         /// <summary>Open the store code-redemption flow directly when the caller has already passed a parental gate.</summary>
         public static void RedeemCodeUngated()
@@ -193,9 +213,9 @@ namespace MightyMinds.Kit
             Gated(() => Application.OpenURL(url));
         }
 
-        internal static void Gated(Action action)
+        internal static void Gated(Action action, string gateSubtitle = null)
         {
-            if (InGatedSession) action(); else RequireGate(action);
+            if (InGatedSession) action(); else RequireGate(action, null, gateSubtitle);
         }
 
         internal static string T(string key, string fallback)
