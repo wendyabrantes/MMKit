@@ -16,7 +16,7 @@ namespace MightyMinds.Kit
     ///
     /// Kids-app rules followed here: no advertising ID and no device ID (never IDFA, IDFV or SystemInfo.deviceUniqueIdentifier).
     /// Events carry a random id made by the app: a new one every launch, or, with <see cref="MMKitConfig.AnalyticsIdDays"/>,
-    /// one per install that is replaced after that many days, stored only on the device and removed on uninstall. Each launch
+    /// one per install that is replaced after that many days (or never, with <see cref="MMKitConfig.AnalyticsIdForever"/>), stored only on the device and removed on uninstall. Each launch
     /// still has its own session id. No person profiles, no geo-IP lookup unless <see cref="MMKitConfig.AnalyticsCountry"/> is on,
     /// nothing is sent while a parent has turned <see cref="KitSettings.AnalyticsEnabled"/> off, and nothing at all unless
     /// <see cref="MMKitConfig.AnalyticsKey"/> is set.
@@ -67,7 +67,7 @@ namespace MightyMinds.Kit
         const string IdBornKey = "mmkit.analytics_id_born";   // UTC day the id was made, as yyyy-MM-dd
         static string installId;
 
-        /// <summary>The id events are counted under: the install id (renewed every AnalyticsIdDays) or, when that is 0,
+        /// <summary>The id events are counted under: the install id (renewed every AnalyticsIdDays, never with AnalyticsIdForever) or, when that is 0,
         /// this launch's session id.</summary>
         static string DistinctId => installId ?? sessionId;
 
@@ -78,7 +78,8 @@ namespace MightyMinds.Kit
             if (days <= 0 || !KitSettings.AnalyticsEnabled) { ForgetInstallId(); return; }
 
             string id = PlayerPrefs.GetString(IdKey, "");
-            bool fresh = DateTime.TryParseExact(PlayerPrefs.GetString(IdBornKey, ""), "yyyy-MM-dd", CultureInfo.InvariantCulture,
+            bool fresh = days == MMKitConfig.AnalyticsIdForever
+                         || DateTime.TryParseExact(PlayerPrefs.GetString(IdBornKey, ""), "yyyy-MM-dd", CultureInfo.InvariantCulture,
                              DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var born)
                          && (DateTime.UtcNow.Date - born.Date).TotalDays < days;
             if (string.IsNullOrEmpty(id) || !fresh)

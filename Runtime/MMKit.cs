@@ -82,8 +82,11 @@ namespace MightyMinds.Kit
         /// <summary>How long one random install id is kept before a new one replaces it, so events from the same install can
         /// be counted together (players per game, return visits) without building a long-term profile. The id is made by
         /// the app, stored only on the device and removed on uninstall; it is never a device or advertising id.
-        /// 0 = a new id every app launch (nothing links one launch to the next).</summary>
+        /// 0 = a new id every app launch (nothing links one launch to the next).
+        /// <see cref="AnalyticsIdForever"/> = one id for the life of the install, never replaced.</summary>
         public int AnalyticsIdDays = 0;
+        /// <summary>Use as <see cref="AnalyticsIdDays"/> to keep one install id until the app is uninstalled.</summary>
+        public const int AnalyticsIdForever = int.MaxValue;
         /// <summary>Tells analytics whether a game id is in the free set, so events carry a "free" flag.</summary>
         public Func<string, bool> IsGameFree = null;
 
