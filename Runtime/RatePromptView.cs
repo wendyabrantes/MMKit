@@ -56,7 +56,7 @@ namespace MightyMinds.Kit
             Card.anchorMin = Card.anchorMax = Card.pivot = new Vector2(0.5f, 0.5f);
             Card.sizeDelta = new Vector2(384f, 0f);
 
-            KitUI.Shadow(Card, 40f, 32f, new Color(0f, 0f, 0f, 0.25f), 12f);
+            KitUI.ShadowUnderCard(cardImg, 40f, 32f, new Color(0f, 0f, 0f, 0.25f), 12f);
 
             var vStack = cardImg.gameObject.AddComponent<VerticalLayoutGroup>();
             vStack.padding = new RectOffset(28, 28, 48, 48);
@@ -71,8 +71,12 @@ namespace MightyMinds.Kit
             fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
             // 1. "FOR GROWN-UPS" pill badge
-            var badge = KitUI.Box("Badge", Card, BadgeBg, true, 14f);
+            var badge = KitUI.Box("Badge", Card, BadgeBg, true, 15f);
             badge.raycastTarget = false;
+            // A sliced Image reports its sprite's corners (96 units) as its preferred height: pin the pill's height.
+            var badgeLe = badge.gameObject.AddComponent<LayoutElement>();
+            badgeLe.minHeight = badgeLe.preferredHeight = 30f;
+            badgeLe.flexibleHeight = 0f;
             var badgeLayout = badge.gameObject.AddComponent<HorizontalLayoutGroup>();
             badgeLayout.padding = new RectOffset(14, 14, 6, 6);
             badgeLayout.childAlignment = TextAnchor.MiddleCenter;

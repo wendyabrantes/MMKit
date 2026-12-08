@@ -70,7 +70,7 @@ namespace MightyMinds.Kit
             Card.anchorMin = Card.anchorMax = Card.pivot = new Vector2(0.5f, 0.5f);
             Card.sizeDelta = new Vector2(384f, 0f);
 
-            KitUI.Shadow(Card, 48f, 32f, new Color(0f, 0f, 0f, 0.25f), 12f);
+            KitUI.ShadowUnderCard(outerWhite, 48f, 32f, new Color(0f, 0f, 0f, 0.25f), 12f);
 
             // Darker bottom inner lip inside the 5px white border (matches Figma -15px inner shadow)
             var lip = KitUI.Box("GradientLip", Card, InnerLip, true, 43f);

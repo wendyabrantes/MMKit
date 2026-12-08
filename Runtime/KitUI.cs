@@ -115,6 +115,25 @@ namespace MightyMinds.Kit
             return img;
         }
 
+        /// <summary>
+        /// A drop shadow for a card whose own Image is its fill: children draw over their parent, so a plain
+        /// <see cref="Shadow"/> would tint the card. The card's Image becomes a clear hit area, and its fill is drawn
+        /// again over the shadow, under the card's content. Call it before adding the content.
+        /// </summary>
+        public static Image ShadowUnderCard(Image card, float radius, float blur, Color color, float offsetY)
+        {
+            Shadow(card.transform, radius, blur, color, offsetY);
+            var fill = Box("Fill", card.transform, card.color, false);
+            fill.sprite = card.sprite;
+            fill.type = card.type;
+            fill.pixelsPerUnitMultiplier = card.pixelsPerUnitMultiplier;
+            fill.raycastTarget = false;
+            Stretch(fill.rectTransform);
+            fill.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().ignoreLayout = true;
+            card.color = new Color(card.color.r, card.color.g, card.color.b, 0f);
+            return fill;
+        }
+
         static Sprite MakeShadowSprite(float radius, float sigma)
         {
             int pad = Mathf.CeilToInt(3f * sigma);
