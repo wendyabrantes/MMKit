@@ -101,6 +101,29 @@ namespace MightyMinds.Kit
             return true;
         }
 
+        /// <summary>
+        /// Debug: shows the card now, ignoring every limit, and records nothing (no limits, no analytics).
+        /// Rate us goes through the gate to the review request, as for real.
+        /// </summary>
+        public static void DebugShowPrompt()
+        {
+            if (MMKit.IsOverlayOpen) return;
+            RatePromptView.Show(
+                onRate: () => MMKit.RequireGate(RequestReview, null,
+                    MMKit.T("kit.review.gate_subtitle", "Solve the sum to open the rating.")),
+                onDismiss: null);
+        }
+
+        /// <summary>Debug: forgets every ask, rating and dismissal, as on a fresh install (the first launch is now).</summary>
+        public static void DebugResetLimits()
+        {
+            foreach (var key in new[] { FirstLaunchKey, CompletedKey, LastPromptKey, LastDismissKey, PromptCountKey })
+                PlayerPrefs.DeleteKey(key);
+            PlayerPrefs.Save();
+            ResetSession();
+            MarkFirstLaunch();
+        }
+
         /// <summary>The analytics trigger: the caller's, else "grown_ups_area" past the gate, else "pause".</summary>
         internal static string ResolveTrigger(string trigger, bool gateAlreadyPassed)
             => !string.IsNullOrEmpty(trigger) ? trigger : (gateAlreadyPassed ? "grown_ups_area" : "pause");
