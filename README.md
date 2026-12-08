@@ -6,6 +6,7 @@ scenes to set up) and works in portrait and landscape.
 | Feature | API |
 |---|---|
 | Parental gate (two-digit sum, 3 tries) | `MMKit.RequireGate(onPass, onCancel, title)` |
+| Gate says "Ask a grown-up to help!" (33 languages) | on by default; set `VoiceLanguage` to the app's locale code (`GateVoiceEnabled`, `GateVoice` to change it); `MMKit.GateVoiceSpeaking` tells the game when to turn its music down. Clips: `Runtime/Resources/MMKit/Voice`, made with `Tools~/voice` |
 | Settings: music, rate, redeem code, restore, about | `MMKit.ShowSettings()` |
 | About page (version, company, links) | `MMKit.ShowAbout()` |
 | Music preference (saved) | `KitSettings.MusicEnabled`, `KitSettings.Changed` |

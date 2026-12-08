@@ -33,6 +33,15 @@ namespace MightyMinds.Kit
         bool busy;
         int lastW, lastH;
 
+        // Spoken "Ask a grown-up to help!" (MMKitConfig.GateVoiceEnabled / VoiceLanguage / GateVoice)
+        const string VoicePath = "MMKit/Voice/gate_grownup_";
+        const int MaxVoicePlays = 4;
+        const float VoiceDelay = 0.35f, IdleReplay = 8f, MinVoiceGap = 3f;
+        AudioSource voice;
+        int voicePlays;
+        bool speaking;
+        float lastVoiceAt = float.NegativeInfinity, nextIdleVoiceAt = float.PositiveInfinity;
+
         public static void Show(string subtitle, Action onPass, Action onCancel)
         {
             var v = Create<GateView>("MMKit_ParentalGate");
@@ -40,10 +49,82 @@ namespace MightyMinds.Kit
             v.onPass = onPass;
             v.onCancel = onCancel;
             v.Open();
+            v.StartVoice();
+        }
+
+        /// <summary>The kit's clip for <paramref name="code"/> ("zh-Hant", then "zh"), else English.</summary>
+        internal static AudioClip LoadVoice(string code)
+        {
+            AudioClip clip = null;
+            if (!string.IsNullOrEmpty(code))
+            {
+                clip = Resources.Load<AudioClip>(VoicePath + code);
+                int dash = code.IndexOf('-');
+                if (clip == null && dash > 0) clip = Resources.Load<AudioClip>(VoicePath + code.Substring(0, dash));
+            }
+            return clip != null ? clip : Resources.Load<AudioClip>(VoicePath + "en");
+        }
+
+        void StartVoice()
+        {
+            var config = MMKit.Config;
+            if (!config.GateVoiceEnabled) return;
+
+            AudioClip clip = null;
+            try
+            {
+                clip = config.GateVoice != null
+                    ? config.GateVoice()
+                    : LoadVoice(!string.IsNullOrEmpty(config.VoiceLanguage) ? config.VoiceLanguage : KitStrings.Current);
+            }
+            catch (Exception e) { Debug.LogWarning($"[MMKit] Gate voice failed: {e.Message}"); }
+            if (clip == null) return;
+
+            voice = gameObject.AddComponent<AudioSource>();
+            voice.clip = clip;
+            voice.playOnAwake = false;
+            voice.loop = false;
+            voice.spatialBlend = 0f;
+            voice.ignoreListenerPause = true;
+            nextIdleVoiceAt = Time.unscaledTime + VoiceDelay;   // the first play, once the card has faded in
+        }
+
+        void PlayVoice()
+        {
+            if (voice == null || voicePlays >= MaxVoicePlays || voice.isPlaying) return;
+            voicePlays++;
+            lastVoiceAt = Time.unscaledTime;
+            voice.Play();
+            SetSpeaking(true);
+            nextIdleVoiceAt = lastVoiceAt + voice.clip.length + IdleReplay;
+        }
+
+        void StopVoice()
+        {
+            if (voice != null) voice.Stop();
+            SetSpeaking(false);
+            nextIdleVoiceAt = float.PositiveInfinity;
+        }
+
+        // Tells the game (MMKit.GateVoiceSpeaking), so it can turn its music down while the line plays
+        void SetSpeaking(bool on)
+        {
+            if (speaking == on) return;
+            speaking = on;
+            MMKit.RaiseGateVoiceSpeaking(on);
+        }
+
+        protected override void OnDestroy()
+        {
+            SetSpeaking(false);
+            base.OnDestroy();
         }
 
         protected override void Update()
         {
+            if (voice != null && !busy && Time.unscaledTime >= nextIdleVoiceAt) PlayVoice();
+            if (speaking && (voice == null || !voice.isPlaying)) SetSpeaking(false);
+
             if (Screen.width != lastW || Screen.height != lastH)
             {
                 lastW = Screen.width;
@@ -244,6 +325,7 @@ namespace MightyMinds.Kit
         void OnDigit(int d)
         {
             if (busy || input.Length >= 2) return;
+            if (voice != null && !voice.isPlaying) nextIdleVoiceAt = Time.unscaledTime + IdleReplay;   // a tap: wait again
             input += d;
             Refresh();
             if (input.Length == 2) StartCoroutine(Validate());
@@ -253,6 +335,7 @@ namespace MightyMinds.Kit
         {
             if (busy) return;
             busy = true;
+            StopVoice();
             Close(onCancel);
         }
 
@@ -263,14 +346,16 @@ namespace MightyMinds.Kit
             Refresh(ok ? MMKit.Config.Positive : ErrorColor);
             yield return new WaitForSecondsRealtime(0.4f);
 
-            if (ok) { Close(onPass); yield break; }
+            if (ok) { StopVoice(); Close(onPass); yield break; }
 
             fails++;
             yield return Shake();
-            if (fails >= MaxFails) { Close(onCancel); yield break; }
+            if (fails >= MaxFails) { StopVoice(); Close(onCancel); yield break; }
 
             NewProblem();
             busy = false;
+            // A wrong answer is most likely the child: say it again, unless it has only just played.
+            if (Time.unscaledTime - lastVoiceAt >= MinVoiceGap) PlayVoice();
         }
 
         IEnumerator Shake()

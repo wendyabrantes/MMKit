@@ -189,7 +189,7 @@ namespace MightyMinds.Kit
                 { "kit.redeem.gate_subtitle", "Résolvez l’addition pour utiliser votre code." },
                 { "kit.review.badge", "POUR LES GRANDS" },
                 { "kit.review.title", "Créé par deux amis" },
-                { "kit.review.body", "Nous créons des jeux calmes et sans pub pour les tout-petits. Une note rapide aide d’autres familles à nous trouver." },
+                { "kit.review.body", "Nous créons des jeux calmes et sans pub pour les tout-petits. Votre note aide d’autres familles à nous trouver." },
                 { "kit.review.cta", "Nous noter" },
                 { "kit.review.not_now", "Pas maintenant" },
                 { "kit.unlock.badge", "DÉBLOQUÉ !" },

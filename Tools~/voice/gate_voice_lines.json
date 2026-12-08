@@ -1,0 +1,177 @@
+{
+  "_readme": [
+    "The line the grown-ups gate speaks to a small child, in every app language.",
+    "Spoken by MMKit's gate when it opens, again after a wrong answer or ~8 s without a tap.",
+    "Generate the clips with: python3 Tools~/voice/generate_gate_voice.py (from the MMKit folder) (see that file). A changed line needs its clip generated again (--force --only <locale>).",
+    "'meaning_in_english' is the line translated back into English, with why that wording was chosen; it is for review only and is not sent to ElevenLabs; have a native speaker listen to each clip before shipping.",
+    "language_code: what ElevenLabs is told (ISO 639-1). Regional variants share their language's code."
+  ],
+  "model_id": "eleven_v4",
+  "lines": {
+    "en": {
+      "text": "Ask a grown-up to help!",
+      "meaning_in_english": "Ask a grown-up to help!",
+      "language_code": "en"
+    },
+    "ar": {
+      "text": "اطلب من الكبار أن يساعدوك!",
+      "meaning_in_english": "Ask the grown-ups to help you! (الكبار, as on the gate)",
+      "language_code": "ar"
+    },
+    "cs": {
+      "text": "Požádej dospělého o pomoc!",
+      "meaning_in_english": "Ask a grown-up for help! (informal ty)",
+      "language_code": "cs"
+    },
+    "da": {
+      "text": "Bed en voksen om hjælp!",
+      "meaning_in_english": "Ask a grown-up for help!",
+      "language_code": "da"
+    },
+    "de": {
+      "text": "Frag einen Erwachsenen um Hilfe!",
+      "meaning_in_english": "Ask a grown-up for help! (informal du)",
+      "language_code": "de"
+    },
+    "el": {
+      "text": "Ζήτα από έναν μεγάλο να σε βοηθήσει!",
+      "meaning_in_english": "Ask a grown-up to help you! (μεγάλος: what children say, not the formal ενήλικας)",
+      "language_code": "el"
+    },
+    "es": {
+      "text": "¡Pide ayuda a un adulto!",
+      "meaning_in_english": "Ask a grown-up for help! (tú)",
+      "language_code": "es"
+    },
+    "es-MX": {
+      "text": "¡Pídele ayuda a un adulto!",
+      "meaning_in_english": "Ask a grown-up for help! (Mexican pídele)",
+      "language_code": "es"
+    },
+    "fi": {
+      "text": "Pyydä aikuista auttamaan!",
+      "meaning_in_english": "Ask a grown-up to help!",
+      "language_code": "fi"
+    },
+    "fr": {
+      "text": "[standard French accent from Paris] Demande à un adulte de t'aider !",
+      "meaning_in_english": "Ask a grown-up to help you! (adulte: 'un grand' can also mean an older child, such as a big brother or sister). The bracketed v4 audio tag is not spoken: without it the voice sounded Canadian.",
+      "language_code": "fr"
+    },
+    "fr-CA": {
+      "text": "Demande à un adulte de t'aider !",
+      "meaning_in_english": "Ask a grown-up to help you! (adulte, as the fr-CA gate). No accent tag: the plain read sounds Canadian, which suits Quebec.",
+      "language_code": "fr"
+    },
+    "he": {
+      "text": "בקשו עזרה ממבוגר!",
+      "meaning_in_english": "Ask a grown-up for help! (plural imperative: no boy/girl form)",
+      "language_code": "he"
+    },
+    "hi": {
+      "text": "किसी बड़े से मदद माँगो!",
+      "meaning_in_english": "Ask a grown-up for help! (informal, as to a child)",
+      "language_code": "hi"
+    },
+    "hr": {
+      "text": "Zamoli odraslu osobu za pomoć!",
+      "meaning_in_english": "Ask a grown-up for help!",
+      "language_code": "hr"
+    },
+    "hu": {
+      "text": "Kérj segítséget egy felnőttől!",
+      "meaning_in_english": "Ask a grown-up for help!",
+      "language_code": "hu"
+    },
+    "id": {
+      "text": "Minta bantuan orang dewasa, ya!",
+      "meaning_in_english": "Ask a grown-up for help, okay!",
+      "language_code": "id"
+    },
+    "it": {
+      "text": "Chiedi aiuto a un adulto!",
+      "meaning_in_english": "Ask a grown-up for help!",
+      "language_code": "it"
+    },
+    "ja": {
+      "text": "おうちのひとに てつだってもらってね！",
+      "meaning_in_english": "Ask someone at home to help you! (kana for small children; 保護者 is too formal to say to a child)",
+      "language_code": "ja"
+    },
+    "ko": {
+      "text": "어른한테 도와 달라고 해 볼까?",
+      "meaning_in_english": "Shall we ask a grown-up to help? (gentle banmal, as to a child)",
+      "language_code": "ko"
+    },
+    "ms": {
+      "text": "Minta tolong orang dewasa, ya!",
+      "meaning_in_english": "Ask a grown-up to help, okay!",
+      "language_code": "ms"
+    },
+    "nl": {
+      "text": "Vraag een volwassene om hulp!",
+      "meaning_in_english": "Ask a grown-up for help!",
+      "language_code": "nl"
+    },
+    "no": {
+      "text": "Be en voksen om hjelp!",
+      "meaning_in_english": "Ask a grown-up for help! (Bokmål)",
+      "language_code": "no"
+    },
+    "pl": {
+      "text": "Poproś dorosłego o pomoc!",
+      "meaning_in_english": "Ask a grown-up for help!",
+      "language_code": "pl"
+    },
+    "pt": {
+      "text": "Peça ajuda a um adulto!",
+      "meaning_in_english": "Ask a grown-up for help! (Brazilian você, as the rest of pt)",
+      "language_code": "pt"
+    },
+    "ro": {
+      "text": "Roagă un adult să te ajute!",
+      "meaning_in_english": "Ask an adult to help you! (was 'Cere ajutorul unui adult!'; two takes of that opened with 'Sere' instead of 'Cere', so the line was reworded)",
+      "language_code": "ro"
+    },
+    "ru": {
+      "text": "Попроси взрослого помочь!",
+      "meaning_in_english": "Ask a grown-up to help! (informal ты)",
+      "language_code": "ru"
+    },
+    "sk": {
+      "text": "Popros dospelého o pomoc!",
+      "meaning_in_english": "Ask a grown-up for help!",
+      "language_code": "sk"
+    },
+    "sv": {
+      "text": "Be en vuxen om hjälp!",
+      "meaning_in_english": "Ask a grown-up for help!",
+      "language_code": "sv"
+    },
+    "th": {
+      "text": "ขอให้ผู้ใหญ่ช่วยนะ!",
+      "meaning_in_english": "Ask a grown-up to help, okay!",
+      "language_code": "th"
+    },
+    "tr": {
+      "text": "Bir büyüğünden yardım iste!",
+      "meaning_in_english": "Ask one of your elders for help! (the usual way to say it to a child)",
+      "language_code": "tr"
+    },
+    "vi": {
+      "text": "Hãy nhờ người lớn giúp nhé!",
+      "meaning_in_english": "Ask a grown-up to help, okay!",
+      "language_code": "vi"
+    },
+    "zh-Hans": {
+      "text": "请大人来帮忙吧！",
+      "meaning_in_english": "Ask a grown-up to come and help! (大人, what children say; 家长 is the gate's 'parents')",
+      "language_code": "zh"
+    },
+    "zh-Hant": {
+      "text": "請大人來幫忙吧！",
+      "meaning_in_english": "Ask a grown-up to come and help! (Traditional characters, Taiwan)",
+      "language_code": "zh"
+    }
+  }
+}

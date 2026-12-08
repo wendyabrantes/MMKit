@@ -99,6 +99,23 @@ namespace MightyMinds.Kit
         /// <summary>True when the player has bought something, making them eligible for a rating ask even before <see cref="MinCompletedActivities"/>.</summary>
         public Func<bool> HasPurchased    = null;
 
+        // ── Voice ─────────────────────────────────────────────────────────────
+        /// <summary>
+        /// A small child can't read the gate, so it says "Ask a grown-up to help!" when it opens, again after a wrong
+        /// answer, and after ~8 s without a tap (4 times at most). It has its own audio source, so it plays with the
+        /// game's music off; the iPhone's silent switch mutes it.
+        /// The kit ships the line in 33 languages (Resources/MMKit/Voice/gate_grownup_&lt;locale&gt;.mp3, made with
+        /// Tools~/voice) and picks the clip for <see cref="VoiceLanguage"/>, then its base language, then English.
+        /// </summary>
+        public bool GateVoiceEnabled = true;
+        /// <summary>
+        /// The app's full locale code for the voice line ("hr", "es-MX", "zh-Hant", …). <see cref="Language"/> only
+        /// covers the kit's text translations, so it can't name these. Null = <see cref="Language"/>, else the device language.
+        /// </summary>
+        public string VoiceLanguage = null;
+        /// <summary>Optional: the app's own clip instead of the kit's. Returning null means no voice.</summary>
+        public Func<AudioClip> GateVoice = null;
+
         // ── Look ──────────────────────────────────────────────────────────────
         public TMP_FontAsset Font = null;                    // null = bundled Nunito
         /// <summary>Chunky display typeface for card headlines and 3D primary buttons (e.g. Luckiest Guy). Null falls back to <see cref="Font"/> / Nunito.</summary>
@@ -196,6 +213,18 @@ namespace MightyMinds.Kit
 
         /// <summary>Raised whenever the store code-redemption flow is opened so IAP managers can re-fetch purchases on return.</summary>
         public static event Action CodeRedemptionOpened;
+
+        /// <summary>
+        /// True when the gate starts saying "Ask a grown-up to help!", false when it stops (clip ended, gate closed).
+        /// The kit doesn't own the game's music, so turn it down here to make the line easier to hear.
+        /// </summary>
+        public static event Action<bool> GateVoiceSpeaking;
+
+        internal static void RaiseGateVoiceSpeaking(bool speaking)
+        {
+            try { GateVoiceSpeaking?.Invoke(speaking); }
+            catch (Exception e) { Debug.LogWarning($"[MMKit] GateVoiceSpeaking handler failed: {e.Message}"); }
+        }
 
         /// <summary>Open the Apple offer-code sheet / Google Play promo redemption page (gated).</summary>
         public static void RedeemCode() => Gated(
