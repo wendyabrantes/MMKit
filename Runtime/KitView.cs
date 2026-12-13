@@ -50,6 +50,7 @@ namespace MightyMinds.Kit
         protected void Open()
         {
             Build();
+            if (Card != null) LayoutRebuilder.ForceRebuildLayoutImmediate(Card);   // its height, for the first FitCard
             StartCoroutine(KitUI.Fade(group, 0f, 1f, 0.2f));
         }
 
@@ -110,6 +111,34 @@ namespace MightyMinds.Kit
             yield return KitUI.Fade(group, group.alpha, 0f, 0.15f);
             Destroy(gameObject);
             after?.Invoke();
+        }
+
+        /// <summary>Smallest gap kept between the card and the top and bottom of the screen, in canvas units.</summary>
+        internal const float CardMargin = 16f;
+
+        void LateUpdate() => FitCard();
+
+        // The card is as tall as its content, which can be more than a phone in landscape has (and a long
+        // translation adds lines): shrink the whole card until it fits. Every frame, so it follows a rotation.
+        void FitCard()
+        {
+            if (Card == null) return;
+            float canvasHeight = ((RectTransform)transform).rect.height;
+            float unitsPerPixel = canvasHeight / Mathf.Max(1f, Screen.height);
+            var safe = Screen.safeArea;
+            float inset = Mathf.Max(safe.yMin, Screen.height - safe.yMax) * unitsPerPixel;
+            float s = CardScale(Card.rect.height, canvasHeight, inset);
+            if (!Mathf.Approximately(Card.localScale.x, s)) Card.localScale = new Vector3(s, s, 1f);
+        }
+
+        /// <summary>
+        /// Scale that fits a screen-centred card between the margins, or 1 when it already fits.
+        /// <paramref name="inset"/> is the larger of the top and bottom safe-area insets.
+        /// </summary>
+        internal static float CardScale(float cardHeight, float canvasHeight, float inset)
+        {
+            float room = canvasHeight - 2f * Mathf.Max(CardMargin, inset);
+            return cardHeight <= 0f || room <= 0f ? 1f : Mathf.Min(1f, room / cardHeight);
         }
 
         protected virtual void OnDestroy() => OpenCount--;
