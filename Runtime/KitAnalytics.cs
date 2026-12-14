@@ -144,6 +144,22 @@ namespace MightyMinds.Kit
         static bool inErrorHandler;
         static readonly Regex FrameWithFile = new Regex(@"^(?<fn>.+?)\s*\(at (?<file>.+?):(?<line>\d+)\)\s*$", RegexOptions.Compiled);
 
+        /// <summary>Error messages that are never sent: Unity engine noise that is not a bug in the game. Matched against the
+        /// start of the message. "Touch was already deallocated" is logged by Unity's own iOS runtime when iOS ends a touch it
+        /// has already let go of (fast multi-finger taps); play goes on normally.</summary>
+        public static readonly List<string> IgnoredErrors = new List<string>
+        {
+            "Touch was already deallocated",
+        };
+
+        static bool IsIgnored(string message)
+        {
+            if (string.IsNullOrEmpty(message)) return false;
+            foreach (var prefix in IgnoredErrors)
+                if (!string.IsNullOrEmpty(prefix) && message.StartsWith(prefix, StringComparison.Ordinal)) return true;
+            return false;
+        }
+
         /// <summary>Extra properties added to every error event (for example the game being played).</summary>
         public static Func<(string key, object value)[]> ErrorContext;
 
@@ -151,6 +167,7 @@ namespace MightyMinds.Kit
         {
             if (type != LogType.Exception && type != LogType.Error) return;
             if (inErrorHandler || !IsConfigured) return;
+            if (IsIgnored(condition)) return;
 
             // The same error repeating every frame must not flood the project: send each once, capped per session
             string fingerprint = (condition ?? "") + "|" + FirstLine(stackTrace);
