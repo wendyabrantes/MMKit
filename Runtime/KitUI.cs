@@ -198,6 +198,7 @@ namespace MightyMinds.Kit
         static TMP_FontAsset nunito;
         static bool nunitoTried;
         static string nunitoLanguage;
+        static MMKitConfig nunitoConfig;
 
         /// <summary>
         /// Bundled Noto Sans for the scripts Nunito lacks, trimmed to the kit's translations by
@@ -221,9 +222,10 @@ namespace MightyMinds.Kit
             }
         }
 
-        static TMP_FontAsset Dynamic(string resource, string name)
+        static TMP_FontAsset Dynamic(string resource, string name) => Dynamic(Resources.Load<Font>(resource), name);
+
+        static TMP_FontAsset Dynamic(Font font, string name)
         {
-            var font = Resources.Load<Font>(resource);
             if (font == null) return null;
             var asset = TMP_FontAsset.CreateFontAsset(font);
             if (asset == null) return null;
@@ -242,9 +244,10 @@ namespace MightyMinds.Kit
             {
                 if (MMKit.Config.Font != null) return MMKit.Config.Font;
                 string lang = KitStrings.Current;
-                if (nunitoTried && nunitoLanguage == lang) return nunito;
+                if (nunitoTried && nunitoLanguage == lang && nunitoConfig == MMKit.Config) return nunito;
                 nunitoTried = true;
                 nunitoLanguage = lang;
+                nunitoConfig = MMKit.Config;
 
                 nunito = Dynamic("MMKit/Fonts/Nunito-SemiBold", "Nunito SemiBold (MMKit)");
                 if (nunito == null) return null;
@@ -264,6 +267,16 @@ namespace MightyMinds.Kit
                     if (scriptRegular != null) regularFallbacks.Add(scriptRegular);
                     if (scriptBold != null) boldFallbacks.Add(scriptBold);
                     else if (scriptRegular != null) boldFallbacks.Add(scriptRegular);
+                }
+                if (lang == "hi" && MMKit.Config.HindiFont != null)
+                {
+                    // The app's shaped Hindi (MMKitConfig.HindiWords): glyphs the kit's font doesn't have
+                    var appRegular = Dynamic(MMKit.Config.HindiFont, MMKit.Config.HindiFont.name + " (app)");
+                    var appBold = MMKit.Config.HindiBoldFont != null
+                        ? Dynamic(MMKit.Config.HindiBoldFont, MMKit.Config.HindiBoldFont.name + " (app)") : appRegular;
+                    if (appRegular != null && appBold != null && appBold != appRegular) appRegular.fontWeightTable[7].regularTypeface = appBold;
+                    if (appRegular != null) regularFallbacks.Add(appRegular);
+                    if (appBold != null) boldFallbacks.Add(appBold);
                 }
                 var fallback = TMP_Settings.defaultFontAsset;
                 if (fallback != null) { regularFallbacks.Add(fallback); boldFallbacks.Add(fallback); }

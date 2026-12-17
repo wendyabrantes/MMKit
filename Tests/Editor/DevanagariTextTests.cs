@@ -87,6 +87,36 @@ namespace MightyMinds.Kit.Tests
             Assert.AreSame(RightToLeftText.Preprocessor, label.textPreprocessor);
         }
 
+        [Test]
+        public void AnAppsWords_AreShapedToo_AndWinOverTheKits()
+        {
+            string kitOnly = DevanagariText.Shape("\u0932\u093F\u090F");   // लिए, before the app adds words
+            scope.Config.HindiWords = new System.Collections.Generic.Dictionary<string, string>
+            {
+                { "\u0915\u094D\u092F\u093E", "\uF000\u092F\u093E" },   // क्या, also a kit word
+                { "\u0918\u0930", "\u0918\u0930" },                      // घर
+            };
+            Assert.AreEqual("\uF000\u092F\u093E \u0918\u0930", DevanagariText.Shape("\u0915\u094D\u092F\u093E \u0918\u0930"));
+            Assert.AreEqual(kitOnly, DevanagariText.Shape("\u0932\u093F\u090F"), "a word only the kit has keeps the kit's shape");
+        }
+
+        [Test]
+        public void AnAppsHindiFont_ComesAfterTheKitsInHindi()
+        {
+            var font = Resources.Load<Font>("MMKit/Fonts/NotoSansDevanagari-Regular");   // stands in for an app's font
+            Assert.IsNotNull(font);
+            scope.Config.Language = "hi";
+            scope.Config.HindiFont = font;
+            var chain = KitUI.Font.fallbackFontAssetTable;
+            int kit = chain.FindIndex(f => f.name == "NotoSansDevanagari-Regular (MMKit)");
+            int app = chain.FindIndex(f => f.name.EndsWith("(app)"));
+            Assert.That(kit, Is.GreaterThanOrEqualTo(0), "kit font");
+            Assert.That(app, Is.GreaterThan(kit), "app font after the kit's");
+
+            scope.Config.Language = "fr";
+            Assert.IsFalse(KitUI.Font.fallbackFontAssetTable.Exists(f => f.name.EndsWith("(app)")), "only in Hindi");
+        }
+
         static bool HasPrivateUse(string s)
         {
             foreach (char c in s) if (c >= '' && c <= '') return true;

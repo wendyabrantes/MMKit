@@ -22,7 +22,7 @@ vi, zh-Hant.
 
 ## Phase 1: translations into MMKit
 
-Done 17 Dec 2026 (not yet committed or released). Edit-mode tests: 82 of 82 passed in Unity 6000.6.8f1. Until Phase 2 adds the fonts, don't release it: an app that passes ar, he, th,
+Done and committed 17 Dec 2026 (branch feature/kit-33-languages, not released). Edit-mode tests: 82 of 82 passed in Unity 6000.6.8f1. Until Phase 2 adds the fonts, don't release it: an app that passes ar, he, th,
 hi, el or zh-Hant without its own font would show boxes.
 
 1. Add a script `Tools~/import_kit_strings.py` that reads Toddler Puzzles' JSON files and writes the 23 new tables
@@ -40,7 +40,7 @@ hi, el or zh-Hant without its own font would show boxes.
 
 ## Phase 2: fonts into MMKit
 
-Done 17 Dec 2026 (not yet committed or released). Edit-mode tests: 158 of 158 passed. Sample kit lines rendered in
+Done and committed 17 Dec 2026 (branch feature/kit-33-languages, not released). Edit-mode tests: 158 of 158 passed. Sample kit lines rendered in
 en, ar, he, th, hi, el, zh-Hant, zh-Hans, ja, ko, vi, ru all draw correctly.
 
 1. `Tools~/subset_cjk_fonts.py` → `Tools~/subset_kit_fonts.py`: trims Noto Sans for all nine scripts Nunito lacks
@@ -69,19 +69,28 @@ en, ar, he, th, hi, el, zh-Hant, zh-Hans, ja, ko, vi, ru all draw correctly.
 
 ## Phase 3: Little Helpers
 
-1. Pass the language straight to the kit: `GameLanguage.KitText` becomes all 33 (no more "Thai → English").
-2. Shop text (`ShopStrings.cs`, 26 lines incl. the FAQ payment answer): translate into the 21 new languages
-   (es-MX and fr-CA keep falling back to es and fr). New translations, nobody has checked them yet: a native-speaker
-   check is worth it at least for the biggest markets, since parents read these before paying.
-3. Hindi in the shop: its words must be shaped too. Let `subset_kit_fonts.py` take extra text (ShopStrings.cs) or
-   give apps their own shaped table, and have ShopUI use the kit's Devanagari font and `DevanagariText`
-   (public API needed). Decide at the start of Phase 3.
-4. Shop fonts: Luckiest Guy and Inter lack Arabic, Hebrew, Thai, Devanagari and Traditional Chinese. Fall back to the
-   kit's new trimmed Noto fonts (the shop already does this for ja / ko / zh-Hans), adding the shop's own trim only if
-   the kit's misses characters.
-5. Check on screen (tablet-layout skill): Arabic and Hebrew right to left, Thai, Hindi, and a long-word language
-   (German, Finnish) on iPad and a wide phone.
-6. Commit with the FAQ change from 17 Dec 2026 (per-app FAQ answer, `MMKit.DefaultFaqItems()`).
+Done 17 Dec 2026 (Little Helpers branch feature/faq-payment-copy, MMKit branch feature/kit-33-languages; not released).
+Kit edit-mode tests: 164 of 164 passed. The cards' words were drawn in all 33 languages with the shop's own fonts and
+builders, and every line measured against its box on the real cards (with a long price, €12,99): none is cut off.
+
+1. `GameLanguage` passes its language straight to the kit (all 33).
+2. `ShopStrings`: 21 new tables (31 of 33; es-MX and fr-CA use es and fr). Where a house name would change form with
+   grammar, the line avoids it ("Odemčeno: {0}!"). Five "Add {0} for {1} more" lines were shortened to fit (el, ms, ro,
+   nl, and Indonesian "Pemadam Kebakaran"). Not checked by native speakers yet.
+3. Hindi in the shop: each app shapes its own words. New `MMKitConfig.HindiWords` / `HindiFont` / `HindiBoldFont`: an
+   app's shaped words (codes from U+F000; the kit's are U+E000-EFFF) win over the kit's, and its fonts go behind the
+   kit's Hindi font, so the kit also draws the app's FAQ answer right. `DevanagariText` is public; the shop applies it
+   to its labels. `subset_kit_fonts.py` gained `PUA_APP`, `shaped_subset_options` and a word-file template for apps,
+   and writes the same file from the same input (no timestamps).
+4. Shop fonts: Inter now has Greek, Vietnamese and Romanian ș ț (87 → 103 KB a weight); `Tools/fonts/subset_shop_fonts.py`
+   trims Noto Bold for zh-Hant, ar, he, th and Regular + Bold for hi (shaped, `ShopHindiWords.cs`) from Toddler
+   Puzzles' fonts. Luckiest Guy is used for a language's titles only if it has all its letters (not ru, el, ro, vi,
+   the non-Latin scripts) and not for Turkish (its i has no dot). Capitals follow the language (Turkish İ, Greek
+   without accents).
+5. Right-to-left: shop labels use the kit's `RightToLeftText`. Found and fixed in the kit: a currency or percent sign
+   went to the wrong side of its number ("%40", "2,99€"); it now stays with the number it touches.
+6. Still to check by eye on a device: the real cards (the harness drew their words and measured their boxes, not the
+   whole card) on iPad and a wide phone, in ar / he (layout stays left to right, only the text flips) and hi.
 
 ## Phase 4: clean up Toddler Puzzles
 
@@ -99,4 +108,4 @@ Only after MMKit 0.16.0 is tagged, or Toddler Puzzles falls back to English for 
 ## Open questions
 
 - Phase 3: Claude's translations only, or a native check first (which languages)?
-- Hindi: shaped ahead of time and matching macOS's rendering (Phase 2); still worth a native speaker's look on a device.
+- Hindi: shaped ahead of time and matching macOS's rendering (Phases 2 and 3); still worth a native speaker's look on a device.

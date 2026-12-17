@@ -172,6 +172,10 @@ namespace MightyMinds.Kit.Tests
         [TestCase("<b>\u0644\u0627</b>", ExpectedResult = "<b>\uFEFB</b>")]                         // tags kept
         [TestCase("(\u0646\u0639\u0645)", ExpectedResult = ")\uFEE7\uFECC\uFEE2(")]                   // brackets mirrored
         [TestCase("\u05D2\u05D9\u05DC 2-4", ExpectedResult = "\u05D2\u05D9\u05DC 4-2")]               // Hebrew: no shaping, numbers kept readable
+        [TestCase("\u05D7\u05E1\u05DB\u05D5 40%", ExpectedResult = "\u05D7\u05E1\u05DB\u05D5 %04")]     // the percent sign stays with its number: 40%
+        [TestCase("\u05E8\u05E7 \u20AC2,99", ExpectedResult = "\u05E8\u05E7 99,2\u20AC")]              // a currency sign before it: €2,99
+        [TestCase("\u05E8\u05E7 2,99\u20AC!", ExpectedResult = "\u05E8\u05E7 \u20AC99,2!")]            // and after it: 2,99€
+        [TestCase("\u05E8\u05E7 5 % \u20AC", ExpectedResult = "\u05E8\u05E7 5 % \u20AC")]              // a sign apart from the number stays apart
         public string RightToLeftText_ShapesForTextMeshPro(string text) => RightToLeftText.Prepare(text);
     }
 }

@@ -5,7 +5,7 @@ using System.Collections.Generic;
 
 namespace MightyMinds.Kit
 {
-    internal sealed partial class DevanagariText
+    public sealed partial class DevanagariText
     {
         /// <summary>Each Hindi word of the kit, and the same word as shaped glyphs of NotoSansDevanagari-*.ttf.</summary>
         static readonly Dictionary<string, string> Words = new Dictionary<string, string>

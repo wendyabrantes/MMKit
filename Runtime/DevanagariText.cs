@@ -8,10 +8,11 @@ namespace MightyMinds.Kit
     /// visible virama and draw the i-sign after its letter (लिए) instead of before it.
     /// Tools~/subset_kit_fonts.py shapes every Hindi word of KitStrings with HarfBuzz ahead of time and adds the shaped
     /// glyphs to the kit's NotoSansDevanagari fonts (Private Use Area codes); this swaps each known word for its shaped
-    /// form as the label is drawn. Unknown words (an app's own Hindi) are left as they are.
-    /// Only for labels in the kit's own fonts: another font has no shaped glyphs.
+    /// form as the label is drawn. An app adds its own words with <see cref="MMKitConfig.HindiWords"/> (they win);
+    /// other words are left as they are. Only for labels in fonts that hold the shaped glyphs: the kit's own, or the
+    /// app's fonts that were built with its words.
     /// </summary>
-    internal sealed partial class DevanagariText : ITextPreprocessor
+    public sealed partial class DevanagariText : ITextPreprocessor
     {
         public static readonly DevanagariText Preprocessor = new DevanagariText();
 
@@ -29,7 +30,8 @@ namespace MightyMinds.Kit
             else if (!on && ours) text.textPreprocessor = null;
         }
 
-        /// <summary>The text with every Hindi word the kit knows replaced by its shaped glyphs.</summary>
+        /// <summary>The text with every Hindi word the app (<see cref="MMKitConfig.HindiWords"/>) or the kit knows
+        /// replaced by its shaped glyphs.</summary>
         public static string Shape(string text)
         {
             if (string.IsNullOrEmpty(text)) return text;
@@ -40,7 +42,9 @@ namespace MightyMinds.Kit
                 if (!IsDevanagari(text[i])) { i++; continue; }
                 int start = i;
                 while (i < text.Length && IsDevanagari(text[i])) i++;
-                if (!Words.TryGetValue(text.Substring(start, i - start), out var shaped)) continue;
+                string word = text.Substring(start, i - start);
+                var app = MMKit.Config != null ? MMKit.Config.HindiWords : null;
+                if ((app == null || !app.TryGetValue(word, out var shaped)) && !Words.TryGetValue(word, out shaped)) continue;
                 sb ??= new StringBuilder(text.Length);
                 sb.Append(text, copied, start - copied).Append(shaped);
                 copied = i;
@@ -53,7 +57,7 @@ namespace MightyMinds.Kit
         static bool IsDevanagari(char c) =>
             (c >= 'ऀ' && c <= 'ॿ') || c == '‌' || c == '‍' || (c >= '꣠' && c <= 'ꣿ');
 
-        /// <summary>Whether the kit knows <paramref name="word"/> (tests).</summary>
+        /// <summary>Whether the kit itself knows <paramref name="word"/> (tests).</summary>
         internal static bool Knows(string word) => Words.ContainsKey(word);
     }
 }

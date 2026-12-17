@@ -131,6 +131,18 @@ namespace MightyMinds.Kit
         /// language is ar or he; set it for other cases (e.g. a custom <see cref="Localize"/> in a right-to-left language).
         /// </summary>
         public bool IsRightToLeft = false;
+        /// <summary>
+        /// Hindi in the app's own words that the kit draws (a FAQ answer from <see cref="Localize"/>, say): TextMeshPro
+        /// cannot shape Devanagari, so each word comes shaped ahead of time, as glyphs of <see cref="HindiFont"/> /
+        /// <see cref="HindiBoldFont"/>. Build all three with MMKit's Tools~/subset_kit_fonts.py functions, with codes
+        /// from U+F000 (the kit's own shaped glyphs use U+E000-EFFF). The app's words win over the kit's;
+        /// <see cref="DevanagariText"/> shapes the app's own labels the same way. Null = the kit's Hindi only.
+        /// </summary>
+        public System.Collections.Generic.IReadOnlyDictionary<string, string> HindiWords = null;
+        /// <summary>The font holding <see cref="HindiWords"/>' glyphs, for normal text (behind the kit's Hindi font).</summary>
+        public UnityEngine.Font HindiFont = null;
+        /// <summary>The same for bold text. Null = <see cref="HindiFont"/>.</summary>
+        public UnityEngine.Font HindiBoldFont = null;
         // Gate defaults follow the Mighty Minds puzzle game; the parent area uses Primary / Positive.
         public Color Primary   = new Color32(0x4A, 0x96, 0xFF, 255);   // blue: sidebar, links, toggle
         public Color Accent    = new Color32(0xA4, 0x5E, 0xE5, 255);   // purple
