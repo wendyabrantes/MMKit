@@ -40,8 +40,74 @@ namespace MightyMinds.Kit.Tests
         [Test]
         public void ALanguageWithoutKitStrings_ShowsEnglish()
         {
-            scope.Config.Language = "ar";
+            scope.Config.Language = "sw";   // Swahili: not one of the 33
             Assert.AreEqual("Grown-ups only", MMKit.T("kit.gate.title", "Grown-ups only"));
+        }
+
+        [Test]
+        public void TheKit_HasThe33GameLanguages()
+        {
+            Assert.AreEqual(33, KitStrings.Languages.Length);
+            CollectionAssert.AllItemsAreUnique(KitStrings.Languages);
+        }
+
+        [Test]
+        public void ALanguageFromToddlerPuzzles_IsTranslated()
+        {
+            scope.Config.Language = "zh-Hant";
+            Assert.AreEqual("僅限家長", MMKit.T("kit.gate.title", "Grown-ups only"));
+            scope.Config.Language = "ar";
+            Assert.AreEqual("للكبار فقط", MMKit.T("kit.gate.title", "Grown-ups only"));
+        }
+
+        [Test]
+        public void ARegionTheKitDoesNotHave_UsesItsBaseLanguage()
+        {
+            scope.Config.Language = "fr-BE";
+            Assert.AreEqual("Pour les grands", MMKit.T("kit.gate.title", "Grown-ups only"));
+        }
+
+        [TestCase("fr", ExpectedResult = "fr")]
+        [TestCase("fr-CA", ExpectedResult = "fr-CA")]
+        [TestCase("fr_CA", ExpectedResult = "fr-CA")]
+        [TestCase("FR-ca", ExpectedResult = "fr-CA")]
+        [TestCase("fr-BE", ExpectedResult = "fr")]
+        [TestCase("pt-BR", ExpectedResult = "pt")]
+        [TestCase("es-MX", ExpectedResult = "es-MX")]
+        [TestCase("es-419", ExpectedResult = "es")]
+        [TestCase("zh-Hans", ExpectedResult = "zh-Hans")]
+        [TestCase("zh-Hant", ExpectedResult = "zh-Hant")]
+        [TestCase("zh-Hant-HK", ExpectedResult = "zh-Hant")]
+        [TestCase("zh-TW", ExpectedResult = "zh-Hant")]
+        [TestCase("zh-CN", ExpectedResult = "zh-Hans")]
+        [TestCase("zh", ExpectedResult = "zh-Hans")]
+        [TestCase("nb", ExpectedResult = "no")]
+        [TestCase("nb-NO", ExpectedResult = "no")]
+        [TestCase("iw", ExpectedResult = "he")]
+        [TestCase("in", ExpectedResult = "id")]
+        [TestCase("ms-MY", ExpectedResult = "ms")]
+        [TestCase("sw", ExpectedResult = "en")]
+        [TestCase("", ExpectedResult = "en")]
+        [TestCase(null, ExpectedResult = "en")]
+        public string Resolve_PicksAKitLanguage(string tag) => KitStrings.Resolve(tag);
+
+        [TestCase("ar", ExpectedResult = true)]
+        [TestCase("he", ExpectedResult = true)]
+        [TestCase("fr", ExpectedResult = false)]
+        [TestCase("en", ExpectedResult = false)]
+        public bool RightToLeftLayout_FollowsTheKitLanguage(string lang)
+        {
+            scope.Config.Language = lang;
+            scope.Config.IsRightToLeft = false;
+            return KitUI.RightToLeftLayout;
+        }
+
+        [Test]
+        public void RightToLeftLayout_CanStillBeSetByTheApp()
+        {
+            scope.Config.Language = "en";
+            scope.Config.IsRightToLeft = true;
+            Assert.IsTrue(KitUI.RightToLeftLayout);
         }
 
         [Test]

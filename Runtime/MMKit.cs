@@ -47,7 +47,12 @@ namespace MightyMinds.Kit
         public string AboutIntro     = null;
         public string AboutDescription = null;
         public AboutFeature[] AboutFeatures = null;
-        /// <summary>FAQ page entries; null uses generic defaults. Edit them to match the game.</summary>
+        /// <summary>
+        /// FAQ page entries; null uses generic defaults. To change only some answers (e.g. how the app is paid for),
+        /// start from <see cref="MMKit.DefaultFaqItems"/> and edit those entries. A row's translations are keyed by its
+        /// position (kit.faq.q1, kit.faq.a1 ...): the kit's own only apply while the English is unchanged, so give
+        /// edited text its translations through <see cref="Localize"/>.
+        /// </summary>
         public FaqItem[] FaqItems = null;
         /// <summary>"More Q&As" link on the FAQ page; null falls back to WebsiteUrl (button hidden if both are empty).</summary>
         public string FaqUrl = null;
@@ -62,7 +67,8 @@ namespace MightyMinds.Kit
         /// <summary>Called with (key, englishFallback); return the localised string or null to use the fallback.</summary>
         public Func<string, string, string> Localize = null;
         /// <summary>
-        /// Language for the kit's built-in translations ("es", "fr", "de", "it", "pt", "ru", "ja", "ko", "zh-Hans" or "en").
+        /// Language for the kit's built-in translations: any of the 33 Mighty Minds languages as Apple names them
+        /// ("fr", "fr-CA", "zh-Hant" ...). Others fall back to their base language ("pt-PT" → "pt"), then English.
         /// Null = the device language. <see cref="Localize"/> still wins when it returns a string.
         /// </summary>
         public string Language = null;
@@ -120,7 +126,10 @@ namespace MightyMinds.Kit
         public TMP_FontAsset Font = null;                    // null = bundled Nunito
         /// <summary>Chunky display typeface for card headlines and 3D primary buttons (e.g. Luckiest Guy). Null falls back to <see cref="Font"/> / Nunito.</summary>
         public TMP_FontAsset DisplayFont = null;
-        /// <summary>True for right-to-left scripts (Arabic, Hebrew) so dynamic labels enable TMP RTL shaping.</summary>
+        /// <summary>
+        /// Lays kit screens out right to left and shapes Arabic / Hebrew labels. The kit does this by itself when its
+        /// language is ar or he; set it for other cases (e.g. a custom <see cref="Localize"/> in a right-to-left language).
+        /// </summary>
         public bool IsRightToLeft = false;
         // Gate defaults follow the Mighty Minds puzzle game; the parent area uses Primary / Positive.
         public Color Primary   = new Color32(0x4A, 0x96, 0xFF, 255);   // blue: sidebar, links, toggle
@@ -142,6 +151,12 @@ namespace MightyMinds.Kit
 
         /// <summary>True while a gated area (settings / about) is open, so nested actions skip a second gate.</summary>
         internal static bool InGatedSession;
+
+        /// <summary>
+        /// A fresh copy of the kit's default FAQ: 1 one-off payment or subscription, 2 restoring purchases,
+        /// 3 internet connection, 4 ads. Change an entry and pass the array as <see cref="MMKitConfig.FaqItems"/>.
+        /// </summary>
+        public static FaqItem[] DefaultFaqItems() => SettingsView.DefaultFaq();
 
         public static void Initialize(MMKitConfig config)
         {

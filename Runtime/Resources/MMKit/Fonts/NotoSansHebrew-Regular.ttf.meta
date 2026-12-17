@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: ec8aa592aa350400d988c5f8d7b8fd8f
+guid: b29af5a514344f70a5fdcbe1206ee738
 TrueTypeFontImporter:
   externalObjects: {}
   serializedVersion: 4
@@ -9,7 +9,7 @@ TrueTypeFontImporter:
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - Noto Sans SC
+  - Noto Sans Hebrew
   fallbackFontReferences: []
   customCharacters: 
   fontRenderingMode: 0

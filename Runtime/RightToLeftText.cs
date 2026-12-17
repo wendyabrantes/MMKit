@@ -1,5 +1,7 @@
+using System.Collections.Generic;
 using System.Text;
 using TMPro;
+using UnityEngine.TextCore;
 
 namespace MightyMinds.Kit
 {
@@ -26,12 +28,31 @@ namespace MightyMinds.Kit
 
         /// <summary>Draws <paramref name="text"/> right to left with Arabic shaping when <paramref name="rtl"/>, and
         /// undoes it otherwise. Leaves any other preprocessor the text already has alone.</summary>
+        /// <remarks>
+        /// Right to left, kerning is switched off: TextMeshPro applies the font's kerning pairs as if the text ran left to
+        /// right, which pushed letters onto their neighbours (a Hebrew yod onto a final mem, Arabic letters in اشتراك).
+        /// Turning right to left off puts kerning back, but only on a label this method took it from.
+        /// </remarks>
         public static void Apply(TMP_Text text, bool rtl)
         {
             if (text == null) return;
+            bool wasOurs = ReferenceEquals(text.textPreprocessor, Preprocessor);
             text.isRightToLeftText = rtl;
             if (rtl) text.textPreprocessor = Preprocessor;
-            else if (ReferenceEquals(text.textPreprocessor, Preprocessor)) text.textPreprocessor = null;
+            else if (wasOurs) text.textPreprocessor = null;
+
+            var features = text.fontFeatures;
+            if (rtl && features.Contains(OTL_FeatureTag.kern))
+                text.fontFeatures = Without(features, OTL_FeatureTag.kern);
+            else if (!rtl && wasOurs && !features.Contains(OTL_FeatureTag.kern))
+                text.fontFeatures = new List<OTL_FeatureTag>(features) { OTL_FeatureTag.kern };
+        }
+
+        static List<OTL_FeatureTag> Without(List<OTL_FeatureTag> features, OTL_FeatureTag tag)
+        {
+            var copy = new List<OTL_FeatureTag>(features);
+            copy.Remove(tag);
+            return copy;
         }
 
         /// <summary>The text as TextMeshPro should receive it when drawing right to left.</summary>

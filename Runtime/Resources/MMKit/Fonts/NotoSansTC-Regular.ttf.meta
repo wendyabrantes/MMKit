@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 1d205dc06f03c4360886c6202c6bbb0b
+guid: 22fe0fe92dc54f7ba7a05eb72d91dd5a
 TrueTypeFontImporter:
   externalObjects: {}
   serializedVersion: 4
@@ -9,7 +9,7 @@ TrueTypeFontImporter:
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - Noto Sans JP
+  - Noto Sans TC
   fallbackFontReferences: []
   customCharacters: 
   fontRenderingMode: 0

@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 097bdd128c35f478ca9dad3bf64b2491
+guid: 2217ba27fe3b4d14933bf313404180c7
 TrueTypeFontImporter:
   externalObjects: {}
   serializedVersion: 4
@@ -9,7 +9,7 @@ TrueTypeFontImporter:
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - Noto Sans JP
+  - Noto Sans Thai
   fallbackFontReferences: []
   customCharacters: 
   fontRenderingMode: 0

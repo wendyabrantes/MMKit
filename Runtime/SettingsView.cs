@@ -893,6 +893,8 @@ namespace MightyMinds.Kit
 
         // ── Default copy ──────────────────────────────────────────────────────
 
+        internal static FaqItem[] DefaultFaq() => Defaults.Faq();
+
         static class Defaults
         {
             public const string Intro = "We build fun, thoughtful learning apps for the devices kids already love.";
