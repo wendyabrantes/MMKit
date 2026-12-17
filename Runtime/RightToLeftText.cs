@@ -209,7 +209,9 @@ namespace MightyMinds.Kit
             || (c >= '\u20A0' && c <= '\u20CF');
 
         /// <summary>Characters that stay inside a Latin run when another Latin letter or digit follows ("App Store", "1.5", "4-6").</summary>
-        static bool IsRunJoiner(char c) => c == ' ' || c == '.' || c == ',' || c == '-' || c == ':' || c == '/' || c == '\'' || c == '\u2019' || c == '%';
+        static bool IsRunJoiner(char c) => c == ' ' || c == '.' || c == ',' || c == '-' || c == ':' || c == '/' || c == '\'' || c == '\u2019' || c == '%'
+            || c == '\u066B' || c == '\u066C'   // Arabic decimal and thousands separators: ٩٫٩٩
+            || IsNumberSign(c);                    // a sign between letters and a number: US$2.99
 
         static char Mirror(char c)
         {

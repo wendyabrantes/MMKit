@@ -176,6 +176,8 @@ namespace MightyMinds.Kit.Tests
         [TestCase("\u05E8\u05E7 \u20AC2,99", ExpectedResult = "\u05E8\u05E7 99,2\u20AC")]              // a currency sign before it: €2,99
         [TestCase("\u05E8\u05E7 2,99\u20AC!", ExpectedResult = "\u05E8\u05E7 \u20AC99,2!")]            // and after it: 2,99€
         [TestCase("\u05E8\u05E7 5 % \u20AC", ExpectedResult = "\u05E8\u05E7 5 % \u20AC")]              // a sign apart from the number stays apart
+        [TestCase("\u05E8\u05E7 US$2.99", ExpectedResult = "\u05E8\u05E7 99.2$SU")]                   // a store price with letters: one piece
+        [TestCase("\u05E8\u05E7 \u0669\u066B\u0669\u0669", ExpectedResult = "\u05E8\u05E7 \u0669\u0669\u066B\u0669")] // Arabic-Indic ٩٫٩٩: one number
         public string RightToLeftText_ShapesForTextMeshPro(string text) => RightToLeftText.Prepare(text);
     }
 }
