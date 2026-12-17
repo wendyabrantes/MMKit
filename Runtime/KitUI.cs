@@ -198,22 +198,34 @@ namespace MightyMinds.Kit
         static TMP_FontAsset nunito;
         static bool nunitoTried;
         static string nunitoLanguage;
+        static MMKitConfig nunitoConfig;
 
-        /// <summary>Bundled Noto Sans (trimmed to the kit's translations) for the scripts Nunito lacks.</summary>
-        static string CjkFamily(string lang)
+        /// <summary>
+        /// Bundled Noto Sans for the scripts Nunito lacks, trimmed to the kit's translations by
+        /// Tools~/subset_kit_fonts.py: the Resources files for normal and bold text, or null when Nunito covers the
+        /// language (Latin, Cyrillic, Vietnamese). Regular and Bold, the weights Toddler Puzzles shows them in.
+        /// </summary>
+        internal static (string regular, string bold)? ScriptFont(string lang)
         {
             switch (lang)
             {
-                case "ja":      return "NotoSansJP";
-                case "ko":      return "NotoSansKR";
-                case "zh-Hans": return "NotoSansSC";
+                case "ja":      return ("NotoSansJP-Regular", "NotoSansJP-Bold");
+                case "ko":      return ("NotoSansKR-Regular", "NotoSansKR-Bold");
+                case "zh-Hans": return ("NotoSansSC-Regular", "NotoSansSC-Bold");
+                case "zh-Hant": return ("NotoSansTC-Regular", "NotoSansTC-Bold");
+                case "el":      return ("NotoSans-Regular", "NotoSans-Bold");                       // Greek
+                case "ar":      return ("NotoSansArabic-Regular", "NotoSansArabic-Bold");
+                case "he":      return ("NotoSansHebrew-Regular", "NotoSansHebrew-Bold");
+                case "th":      return ("NotoSansThai-Regular", "NotoSansThai-Bold");
+                case "hi":      return ("NotoSansDevanagari-Regular", "NotoSansDevanagari-Bold");
                 default:        return null;
             }
         }
 
-        static TMP_FontAsset Dynamic(string resource, string name)
+        static TMP_FontAsset Dynamic(string resource, string name) => Dynamic(Resources.Load<Font>(resource), name);
+
+        static TMP_FontAsset Dynamic(Font font, string name)
         {
-            var font = Resources.Load<Font>(resource);
             if (font == null) return null;
             var asset = TMP_FontAsset.CreateFontAsset(font);
             if (asset == null) return null;
@@ -232,27 +244,39 @@ namespace MightyMinds.Kit
             {
                 if (MMKit.Config.Font != null) return MMKit.Config.Font;
                 string lang = KitStrings.Current;
-                if (nunitoTried && nunitoLanguage == lang) return nunito;
+                if (nunitoTried && nunitoLanguage == lang && nunitoConfig == MMKit.Config) return nunito;
                 nunitoTried = true;
                 nunitoLanguage = lang;
+                nunitoConfig = MMKit.Config;
 
                 nunito = Dynamic("MMKit/Fonts/Nunito-SemiBold", "Nunito SemiBold (MMKit)");
                 if (nunito == null) return null;
                 var boldAsset = Dynamic("MMKit/Fonts/Nunito-ExtraBold", "Nunito ExtraBold (MMKit)");
                 if (boldAsset != null) nunito.fontWeightTable[7].regularTypeface = boldAsset;   // FontStyles.Bold picks weight 700
 
-                // Characters Nunito lacks: the language's Noto Sans first (only ja / ko / zh-Hans), then the project's default font
+                // Characters Nunito lacks: the language's Noto Sans first, then the project's default font
                 var regularFallbacks = new System.Collections.Generic.List<TMP_FontAsset>();
                 var boldFallbacks = new System.Collections.Generic.List<TMP_FontAsset>();
-                string cjk = CjkFamily(lang);
-                if (cjk != null)
+                var script = ScriptFont(lang);
+                if (script != null)
                 {
-                    var cjkRegular = Dynamic($"MMKit/Fonts/{cjk}-SemiBold", cjk + " SemiBold (MMKit)");
-                    var cjkBold = Dynamic($"MMKit/Fonts/{cjk}-ExtraBold", cjk + " ExtraBold (MMKit)");
-                    if (cjkRegular != null && cjkBold != null) cjkRegular.fontWeightTable[7].regularTypeface = cjkBold;
-                    if (cjkRegular != null) regularFallbacks.Add(cjkRegular);
-                    if (cjkBold != null) boldFallbacks.Add(cjkBold);
-                    else if (cjkRegular != null) boldFallbacks.Add(cjkRegular);
+                    var (regularFile, boldFile) = script.Value;
+                    var scriptRegular = Dynamic("MMKit/Fonts/" + regularFile, regularFile + " (MMKit)");
+                    var scriptBold = Dynamic("MMKit/Fonts/" + boldFile, boldFile + " (MMKit)");
+                    if (scriptRegular != null && scriptBold != null) scriptRegular.fontWeightTable[7].regularTypeface = scriptBold;
+                    if (scriptRegular != null) regularFallbacks.Add(scriptRegular);
+                    if (scriptBold != null) boldFallbacks.Add(scriptBold);
+                    else if (scriptRegular != null) boldFallbacks.Add(scriptRegular);
+                }
+                if (lang == "hi" && MMKit.Config.HindiFont != null)
+                {
+                    // The app's shaped Hindi (MMKitConfig.HindiWords): glyphs the kit's font doesn't have
+                    var appRegular = Dynamic(MMKit.Config.HindiFont, MMKit.Config.HindiFont.name + " (app)");
+                    var appBold = MMKit.Config.HindiBoldFont != null
+                        ? Dynamic(MMKit.Config.HindiBoldFont, MMKit.Config.HindiBoldFont.name + " (app)") : appRegular;
+                    if (appRegular != null && appBold != null && appBold != appRegular) appRegular.fontWeightTable[7].regularTypeface = appBold;
+                    if (appRegular != null) regularFallbacks.Add(appRegular);
+                    if (appBold != null) boldFallbacks.Add(appBold);
                 }
                 var fallback = TMP_Settings.defaultFontAsset;
                 if (fallback != null) { regularFallbacks.Add(fallback); boldFallbacks.Add(fallback); }
@@ -262,6 +286,9 @@ namespace MightyMinds.Kit
                 return nunito;
             }
         }
+
+        /// <summary>True when <paramref name="font"/> is the kit's bundled Nunito chain (not an app's <see cref="MMKitConfig.Font"/>).</summary>
+        internal static bool IsBundledFont(TMP_FontAsset font) => font != null && MMKit.Config.Font == null && font == Font;
 
         /// <summary>Chunky display font for card headlines and primary buttons; falls back to <see cref="Font"/>.</summary>
         public static TMP_FontAsset DisplayFont => MMKit.Config.DisplayFont != null ? MMKit.Config.DisplayFont : Font;
@@ -327,8 +354,12 @@ namespace MightyMinds.Kit
 
         // ── Right-to-left layout ──────────────────────────────────────────────
 
-        /// <summary>True when kit screens should be laid out right to left (Arabic, Hebrew).</summary>
-        public static bool RightToLeftLayout => MMKit.Config != null && MMKit.Config.IsRightToLeft;
+        /// <summary>
+        /// True when kit screens should be laid out right to left: the kit's language is Arabic or Hebrew, or the app
+        /// set <see cref="MMKitConfig.IsRightToLeft"/>.
+        /// </summary>
+        public static bool RightToLeftLayout => MMKit.Config != null
+            && (MMKit.Config.IsRightToLeft || KitStrings.IsRightToLeftLanguage(KitStrings.Current));
 
         /// <summary>
         /// Mirrors a built screen for right-to-left languages: rows run right to left, left alignment becomes right
@@ -468,8 +499,10 @@ namespace MightyMinds.Kit
             t.raycastTarget = false;
             t.textWrappingMode = TextWrappingModes.Normal;
             // Only text written in a right-to-left script: an English fallback in an Arabic UI must not be reversed.
-            RightToLeftText.Apply(t, !forceLtr && MMKit.Config.IsRightToLeft && HasRightToLeftText(text));
+            RightToLeftText.Apply(t, !forceLtr && RightToLeftLayout && HasRightToLeftText(text));
             var resolvedFont = fontOverride != null ? fontOverride : KitUI.Font;
+            // Hindi: the kit's own fonts carry pre-shaped glyphs (an app's font does not)
+            DevanagariText.Apply(t, KitStrings.Current == "hi" && IsBundledFont(resolvedFont));
             if (resolvedFont != null)
             {
                 t.font = resolvedFont;

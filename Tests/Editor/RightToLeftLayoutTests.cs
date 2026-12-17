@@ -97,5 +97,30 @@ namespace MightyMinds.Kit.Tests
 
             Assert.IsFalse(h.reverseArrangement);
         }
+
+        [Test]
+        public void RightToLeftText_TurnsKerningOffAndBackOn()
+        {
+            var label = NewRect("Label", null).gameObject.AddComponent<TextMeshProUGUI>();
+            Assert.Contains(UnityEngine.TextCore.OTL_FeatureTag.kern, label.fontFeatures, "TextMeshPro kerns by default");
+
+            RightToLeftText.Apply(label, true);
+            Assert.IsFalse(label.fontFeatures.Contains(UnityEngine.TextCore.OTL_FeatureTag.kern), "no kerning right to left");
+            Assert.IsTrue(label.isRightToLeftText);
+
+            RightToLeftText.Apply(label, false);
+            Assert.Contains(UnityEngine.TextCore.OTL_FeatureTag.kern, label.fontFeatures, "kerning back left to right");
+            Assert.IsFalse(label.isRightToLeftText);
+        }
+
+        [Test]
+        public void LeftToRightText_KeepsAKerningChoiceItDidNotMake()
+        {
+            var label = NewRect("Label", null).gameObject.AddComponent<TextMeshProUGUI>();
+            label.fontFeatures = new System.Collections.Generic.List<UnityEngine.TextCore.OTL_FeatureTag>();   // the app turned kerning off
+
+            RightToLeftText.Apply(label, false);
+            Assert.IsEmpty(label.fontFeatures);
+        }
     }
 }

@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: a1ce5dc9d143e4104842fc82eeb31018
+guid: 9f37fdb5f8dd4a8194efa227271c173b
 TrueTypeFontImporter:
   externalObjects: {}
   serializedVersion: 4
@@ -9,7 +9,7 @@ TrueTypeFontImporter:
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - Noto Sans KR
+  - Noto Sans JP
   fallbackFontReferences: []
   customCharacters: 
   fontRenderingMode: 0

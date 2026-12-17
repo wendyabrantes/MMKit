@@ -40,8 +40,74 @@ namespace MightyMinds.Kit.Tests
         [Test]
         public void ALanguageWithoutKitStrings_ShowsEnglish()
         {
-            scope.Config.Language = "ar";
+            scope.Config.Language = "sw";   // Swahili: not one of the 33
             Assert.AreEqual("Grown-ups only", MMKit.T("kit.gate.title", "Grown-ups only"));
+        }
+
+        [Test]
+        public void TheKit_HasThe33GameLanguages()
+        {
+            Assert.AreEqual(33, KitStrings.Languages.Length);
+            CollectionAssert.AllItemsAreUnique(KitStrings.Languages);
+        }
+
+        [Test]
+        public void ALanguageFromToddlerPuzzles_IsTranslated()
+        {
+            scope.Config.Language = "zh-Hant";
+            Assert.AreEqual("僅限家長", MMKit.T("kit.gate.title", "Grown-ups only"));
+            scope.Config.Language = "ar";
+            Assert.AreEqual("للكبار فقط", MMKit.T("kit.gate.title", "Grown-ups only"));
+        }
+
+        [Test]
+        public void ARegionTheKitDoesNotHave_UsesItsBaseLanguage()
+        {
+            scope.Config.Language = "fr-BE";
+            Assert.AreEqual("Pour les grands", MMKit.T("kit.gate.title", "Grown-ups only"));
+        }
+
+        [TestCase("fr", ExpectedResult = "fr")]
+        [TestCase("fr-CA", ExpectedResult = "fr-CA")]
+        [TestCase("fr_CA", ExpectedResult = "fr-CA")]
+        [TestCase("FR-ca", ExpectedResult = "fr-CA")]
+        [TestCase("fr-BE", ExpectedResult = "fr")]
+        [TestCase("pt-BR", ExpectedResult = "pt")]
+        [TestCase("es-MX", ExpectedResult = "es-MX")]
+        [TestCase("es-419", ExpectedResult = "es")]
+        [TestCase("zh-Hans", ExpectedResult = "zh-Hans")]
+        [TestCase("zh-Hant", ExpectedResult = "zh-Hant")]
+        [TestCase("zh-Hant-HK", ExpectedResult = "zh-Hant")]
+        [TestCase("zh-TW", ExpectedResult = "zh-Hant")]
+        [TestCase("zh-CN", ExpectedResult = "zh-Hans")]
+        [TestCase("zh", ExpectedResult = "zh-Hans")]
+        [TestCase("nb", ExpectedResult = "no")]
+        [TestCase("nb-NO", ExpectedResult = "no")]
+        [TestCase("iw", ExpectedResult = "he")]
+        [TestCase("in", ExpectedResult = "id")]
+        [TestCase("ms-MY", ExpectedResult = "ms")]
+        [TestCase("sw", ExpectedResult = "en")]
+        [TestCase("", ExpectedResult = "en")]
+        [TestCase(null, ExpectedResult = "en")]
+        public string Resolve_PicksAKitLanguage(string tag) => KitStrings.Resolve(tag);
+
+        [TestCase("ar", ExpectedResult = true)]
+        [TestCase("he", ExpectedResult = true)]
+        [TestCase("fr", ExpectedResult = false)]
+        [TestCase("en", ExpectedResult = false)]
+        public bool RightToLeftLayout_FollowsTheKitLanguage(string lang)
+        {
+            scope.Config.Language = lang;
+            scope.Config.IsRightToLeft = false;
+            return KitUI.RightToLeftLayout;
+        }
+
+        [Test]
+        public void RightToLeftLayout_CanStillBeSetByTheApp()
+        {
+            scope.Config.Language = "en";
+            scope.Config.IsRightToLeft = true;
+            Assert.IsTrue(KitUI.RightToLeftLayout);
         }
 
         [Test]
@@ -106,6 +172,12 @@ namespace MightyMinds.Kit.Tests
         [TestCase("<b>\u0644\u0627</b>", ExpectedResult = "<b>\uFEFB</b>")]                         // tags kept
         [TestCase("(\u0646\u0639\u0645)", ExpectedResult = ")\uFEE7\uFECC\uFEE2(")]                   // brackets mirrored
         [TestCase("\u05D2\u05D9\u05DC 2-4", ExpectedResult = "\u05D2\u05D9\u05DC 4-2")]               // Hebrew: no shaping, numbers kept readable
+        [TestCase("\u05D7\u05E1\u05DB\u05D5 40%", ExpectedResult = "\u05D7\u05E1\u05DB\u05D5 %04")]     // the percent sign stays with its number: 40%
+        [TestCase("\u05E8\u05E7 \u20AC2,99", ExpectedResult = "\u05E8\u05E7 99,2\u20AC")]              // a currency sign before it: €2,99
+        [TestCase("\u05E8\u05E7 2,99\u20AC!", ExpectedResult = "\u05E8\u05E7 \u20AC99,2!")]            // and after it: 2,99€
+        [TestCase("\u05E8\u05E7 5 % \u20AC", ExpectedResult = "\u05E8\u05E7 5 % \u20AC")]              // a sign apart from the number stays apart
+        [TestCase("\u05E8\u05E7 US$2.99", ExpectedResult = "\u05E8\u05E7 99.2$SU")]                   // a store price with letters: one piece
+        [TestCase("\u05E8\u05E7 \u0669\u066B\u0669\u0669", ExpectedResult = "\u05E8\u05E7 \u0669\u0669\u066B\u0669")] // Arabic-Indic ٩٫٩٩: one number
         public string RightToLeftText_ShapesForTextMeshPro(string text) => RightToLeftText.Prepare(text);
     }
 }

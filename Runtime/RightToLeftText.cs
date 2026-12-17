@@ -1,5 +1,7 @@
+using System.Collections.Generic;
 using System.Text;
 using TMPro;
+using UnityEngine.TextCore;
 
 namespace MightyMinds.Kit
 {
@@ -26,12 +28,31 @@ namespace MightyMinds.Kit
 
         /// <summary>Draws <paramref name="text"/> right to left with Arabic shaping when <paramref name="rtl"/>, and
         /// undoes it otherwise. Leaves any other preprocessor the text already has alone.</summary>
+        /// <remarks>
+        /// Right to left, kerning is switched off: TextMeshPro applies the font's kerning pairs as if the text ran left to
+        /// right, which pushed letters onto their neighbours (a Hebrew yod onto a final mem, Arabic letters in اشتراك).
+        /// Turning right to left off puts kerning back, but only on a label this method took it from.
+        /// </remarks>
         public static void Apply(TMP_Text text, bool rtl)
         {
             if (text == null) return;
+            bool wasOurs = ReferenceEquals(text.textPreprocessor, Preprocessor);
             text.isRightToLeftText = rtl;
             if (rtl) text.textPreprocessor = Preprocessor;
-            else if (ReferenceEquals(text.textPreprocessor, Preprocessor)) text.textPreprocessor = null;
+            else if (wasOurs) text.textPreprocessor = null;
+
+            var features = text.fontFeatures;
+            if (rtl && features.Contains(OTL_FeatureTag.kern))
+                text.fontFeatures = Without(features, OTL_FeatureTag.kern);
+            else if (!rtl && wasOurs && !features.Contains(OTL_FeatureTag.kern))
+                text.fontFeatures = new List<OTL_FeatureTag>(features) { OTL_FeatureTag.kern };
+        }
+
+        static List<OTL_FeatureTag> Without(List<OTL_FeatureTag> features, OTL_FeatureTag tag)
+        {
+            var copy = new List<OTL_FeatureTag>(features);
+            copy.Remove(tag);
+            return copy;
         }
 
         /// <summary>The text as TextMeshPro should receive it when drawing right to left.</summary>
@@ -179,8 +200,18 @@ namespace MightyMinds.Kit
         static bool IsLeftToRight(char c) =>
             (c >= '0' && c <= '9') || (c >= '\u0660' && c <= '\u0669') || (c >= '\u06F0' && c <= '\u06F9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '\u00C0' && c <= '\u024F');
 
+        static bool IsDigit(char c) => (c >= '0' && c <= '9') || (c >= '\u0660' && c <= '\u0669') || (c >= '\u06F0' && c <= '\u06F9');
+
+        /// <summary>Currency and percent signs: they belong to the number they touch, before or after it ("40%", "€2,99",
+        /// "5,99 €" stays apart), as the Unicode bidi rules keep them.</summary>
+        static bool IsNumberSign(char c) =>
+            c == '%' || c == '\u2030' || c == '\u066A' || c == '\u00B0' || c == '$' || c == '\u00A2' || c == '\u00A3' || c == '\u00A5'
+            || (c >= '\u20A0' && c <= '\u20CF');
+
         /// <summary>Characters that stay inside a Latin run when another Latin letter or digit follows ("App Store", "1.5", "4-6").</summary>
-        static bool IsRunJoiner(char c) => c == ' ' || c == '.' || c == ',' || c == '-' || c == ':' || c == '/' || c == '\'' || c == '\u2019' || c == '%';
+        static bool IsRunJoiner(char c) => c == ' ' || c == '.' || c == ',' || c == '-' || c == ':' || c == '/' || c == '\'' || c == '\u2019' || c == '%'
+            || c == '\u066B' || c == '\u066C'   // Arabic decimal and thousands separators: ٩٫٩٩
+            || IsNumberSign(c);                    // a sign between letters and a number: US$2.99
 
         static char Mirror(char c)
         {
@@ -207,13 +238,15 @@ namespace MightyMinds.Kit
                 int tagEnd = SkipTag(s, i);
                 if (tagEnd > 0) { sb.Append(s, i, tagEnd - i + 1); i = tagEnd + 1; continue; }
 
-                if (!IsLeftToRight(s[i])) { sb.Append(Mirror(s[i])); i++; continue; }
+                bool signFirst = IsNumberSign(s[i]) && i + 1 < s.Length && IsDigit(s[i + 1]);   // "€2,99"
+                if (!IsLeftToRight(s[i]) && !signFirst) { sb.Append(Mirror(s[i])); i++; continue; }
 
                 int end = i;          // last strong left-to-right character of the run
                 int k = i + 1;
                 while (k < s.Length)
                 {
                     if (IsLeftToRight(s[k])) { end = k; k++; }
+                    else if (IsNumberSign(s[k]) && IsDigit(s[k - 1])) { end = k; k++; }   // "40%", "5,99€"
                     else if (IsRunJoiner(s[k])) k++;
                     else break;
                 }
